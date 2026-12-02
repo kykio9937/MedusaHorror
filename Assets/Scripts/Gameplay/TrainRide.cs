@@ -43,6 +43,12 @@ namespace MedusaHorror.Gameplay
         bool _built;
         float _rideTime;
         bool _arriving;
+        bool _relayFault;
+        Coroutine _arrivalRoutine;
+        public bool RelayFault=>_relayFault;
+        public float JourneyTime=>_rideTime;
+        readonly System.Collections.Generic.List<Material> _ownedMaterials=new System.Collections.Generic.List<Material>();
+        TextMesh _journeyDisplay;
 
         static readonly Color HullDark = new Color(0.075f, 0.085f, 0.105f);
         static readonly Color HullMid = new Color(0.145f, 0.165f, 0.205f);
@@ -231,6 +237,14 @@ namespace MedusaHorror.Gameplay
             lc.isTrigger = true;
             lc.size = new Vector3(1.8f, 2.4f, 1.0f);
             leaveGo.AddComponent<TrainLeavePoint>();
+            var relayPrefab=Resources.Load<GameObject>("Transit/RelayTerminal");
+            var relay=relayPrefab!=null?Instantiate(relayPrefab,_cabin,false):Slab("TrainRelayConsole",new Vector3(1.65f,.8f,2.2f),new Vector3(.35f,1.2f,.65f),panel,_cabin);
+            if(relayPrefab!=null){relay.transform.localPosition=new Vector3(1.1f,.35f,4.7f);relay.transform.localRotation=Quaternion.Euler(0,-90,0);}
+            relay.AddComponent<TrainRelayPoint>();
+            var display=new GameObject("JourneyDisplay");display.transform.SetParent(_cabin,false);display.transform.localPosition=new Vector3(0,2.3f,7.8f);
+            display.transform.localRotation=Quaternion.identity;
+            _journeyDisplay=display.AddComponent<TextMesh>();_journeyDisplay.font=UI.CjkFont.Get();_journeyDisplay.fontSize=40;_journeyDisplay.characterSize=.025f;_journeyDisplay.anchor=TextAnchor.MiddleCenter;
+            display.GetComponent<MeshRenderer>().sharedMaterial=_journeyDisplay.font.material;
         }
 
         void BuildScenery()
@@ -334,10 +348,11 @@ namespace MedusaHorror.Gameplay
             _passZ = 40f;
         }
 
-        static Material Mat(Color c, float emission, float alpha = 1f, float smooth = 0.1f, float metallic = 0f)
+        Material Mat(Color c, float emission, float alpha = 1f, float smooth = 0.1f, float metallic = 0f)
         {
             var sh = Shader.Find("Standard");
             var m = new Material(sh != null ? sh : Shader.Find("Diffuse"));
+            _ownedMaterials.Add(m);
             m.color = new Color(c.r, c.g, c.b, alpha);
             if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smooth);
             if (metallic > 0f && m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
@@ -379,12 +394,16 @@ namespace MedusaHorror.Gameplay
 
         public void Board()
         {
+            if(Riding||!TransitJourney.HasTicket)return;
             var pz = Object.FindObjectOfType<PlayerPetrify>();
             if (pz == null) return;
+            nextScene=TransitJourney.Destination;
             _player = pz.transform;
             Riding = true;
             _rideTime = 0f;
             _arriving = false;
+            _relayFault=false;
+            UI.ObjectiveHud.Ensure().Show("已登车 · 留意广播与目的地显示",0,0);
             TeleportPlayer(transform.TransformPoint(boardPoint));
             AudioDirector.Instance?.Play(SfxId.DoorOpen, 0.7f, 0.9f);
             UI.StoryBanner.Show("列车启动", "气密门合拢。目的地：" + SceneLoader.DisplayName(nextScene) + "。窗外的灯光开始后退。", 3.2f);
@@ -392,10 +411,17 @@ namespace MedusaHorror.Gameplay
 
         public void Leave()
         {
+            if(!Riding)return;
+            if(_arrivalRoutine!=null){StopCoroutine(_arrivalRoutine);_arrivalRoutine=null;}
             Riding = false;
             _rideTime = 0f;
             _arriving = false;
+            _relayFault=false;
             TeleportPlayer(StationReturn);
+            int refund=TransitJourney.Cancel();
+            CheckpointSystem.Capture("返回站台 · 行程已取消");
+            UI.StoryBanner.Show("返回站台",refund>0?"本次车票已取消，退回 "+refund+" 信用点。":"已返回站台，可重新选择目的地。",4);
+            StationExperience.ShowObjective();
             AudioDirector.Instance?.Play(SfxId.DoorClose, 0.7f, 1f);
         }
 
@@ -404,7 +430,23 @@ namespace MedusaHorror.Gameplay
         {
             UI.StoryBanner.Show("到站", "列车减速。" + SceneLoader.DisplayName(nextScene) + "即将抵达。", 2.6f);
             yield return new WaitForSeconds(2.6f);
-            if (Riding) SceneLoader.Load(nextScene, SceneLoader.DisplayName(nextScene));
+            while(Riding&&(InputReader.blocked||(GameFlow.Instance!=null&&!GameFlow.Instance.IsRunning)))yield return null;
+            if (Riding&&TransitJourney.HasTicket&&TransitJourney.CanDepart(nextScene,out var reason)) SceneLoader.Load(nextScene, SceneLoader.DisplayName(nextScene));
+            else if(Riding){_arriving=false;UI.StoryBanner.Show("暂时无法抵达","请在前端车门返回站台，取消车票后重新出发。",5);}
+        }
+        public void InspectRelay()
+        {
+            if(!Riding||!_relayFault||InputReader.blocked||(GameFlow.Instance!=null&&!GameFlow.Instance.IsRunning))return;
+            if(!SaveSystem.Data.trainRelayInspected)
+            {
+                SaveSystem.Data.trainRelayInspected=true;SaveSystem.Save();
+                UI.StoryBanner.ShowUrgent("配电检查完成","发现辅助供电跳闸。再次对准终端按 E，复位线路。",4);
+                UI.ObjectiveHud.Ensure().Show("车载配电 · 按 E 复位线路",1,2);return;
+            }
+            SaveSystem.Data.trainRelayRestored=true;SaveSystem.Save();_relayFault=false;
+            CheckpointSystem.Capture("列车供电恢复 · 凭票继续");
+            UI.StoryBanner.ShowUrgent("供电恢复","车厢照明重新稳定，列车继续运行。抵达后先确认当地补给点。",4);
+            UI.ObjectiveHud.Ensure().Show("线路恢复 · 等待抵达目的地",1,1);
         }
 
         void TeleportPlayer(Vector3 world)
@@ -413,13 +455,17 @@ namespace MedusaHorror.Gameplay
             var cc = _player.GetComponent<CharacterController>();
             if (cc != null) cc.enabled = false;
             _player.position = world;
+            var movement=_player.GetComponent<ThirdPersonController>();if(movement!=null)movement.ResetVerticalMotion();
             if (cc != null) cc.enabled = true;
         }
 
         void Update()
         {
             if (!_built) return;
+            if(Core.SceneLoader.IsLoading||(Core.GameFlow.Instance!=null&&!Core.GameFlow.Instance.IsRunning))return;
             _time += Time.deltaTime;
+            float travelScale=Riding&&!_relayFault?1:0;
+            if(_journeyDisplay!=null)_journeyDisplay.text=!Riding?"列车待发":(_relayFault?"辅助供电异常\n请检查右侧配电终端":"开往 "+SceneLoader.DisplayName(nextScene)+"\n运行中");
 
             // 窗外楼群后退
             if (_city != null)
@@ -429,7 +475,7 @@ namespace MedusaHorror.Gameplay
                 {
                     if (_city[i] == null) continue;
                     var p = _city[i].localPosition;
-                    p.z -= 26f * Time.deltaTime;
+                    p.z -= 26f * Time.deltaTime*travelScale;
                     if (p.z < -span * 0.5f) p.z += span;
                     _city[i].localPosition = p;
                 }
@@ -442,7 +488,7 @@ namespace MedusaHorror.Gameplay
                 {
                     if (_arches[i] == null) continue;
                     var p = _arches[i].localPosition;
-                    p.z -= 40f * Time.deltaTime;
+                    p.z -= 40f * Time.deltaTime*travelScale;
                     if (p.z < -span * 0.5f) p.z += span;
                     _arches[i].localPosition = p;
                 }
@@ -456,7 +502,7 @@ namespace MedusaHorror.Gameplay
                 {
                     if (_poles[i] == null) continue;
                     var p = _poles[i].localPosition;
-                    p.z -= 30f * Time.deltaTime;
+                    p.z -= 30f * Time.deltaTime*travelScale;
                     if (p.z < -length * 0.5f - 8f) p.z += span;
                     _poles[i].localPosition = p;
                 }
@@ -465,7 +511,7 @@ namespace MedusaHorror.Gameplay
             // 对面轨道列车掠过
             if (_passTrain != null)
             {
-                _passZ -= 46f * Time.deltaTime;
+                _passZ -= 46f * Time.deltaTime*travelScale;
                 if (_passZ < -70f) _passZ = 70f;
                 _passTrain.localPosition = new Vector3(10.5f, 0f, _passZ);
             }
@@ -475,7 +521,7 @@ namespace MedusaHorror.Gameplay
                 _holoRoot.localRotation = Quaternion.Euler(0f, _time * 42f, 0f);
 
             // 车厢轻微晃动
-            if (_cabin != null && Riding)
+            if (_cabin != null && Riding&&!_relayFault)
             {
                 float s = Mathf.Sin(_time * 9.3f) * shakeAmount + Mathf.Sin(_time * 3.1f) * shakeAmount * 0.5f;
                 _cabin.localPosition = new Vector3(0f, s, 0f);
@@ -485,14 +531,25 @@ namespace MedusaHorror.Gameplay
             // 到站判定
             if (Riding && !_arriving)
             {
-                _rideTime += Time.deltaTime;
+                if(!_relayFault)_rideTime += Time.deltaTime;
+                if(_rideTime>=4&&!SaveSystem.Data.trainRelayRestored&&nextScene!=CampaignRoute.City)
+                {
+                    if(!_relayFault)
+                    {
+                        _relayFault=true;AudioDirector.Instance?.Play(SfxId.DoorLocked,.7f,.7f);
+                        UI.StoryBanner.ShowUrgent("列车异常停车","广播：辅助供电跳闸。请查看车厢中央靠右的配电终端，靠近并按 E 检查。",7);
+                        UI.ObjectiveHud.Ensure().Show("异常停车 · 检查右侧配电终端",0,2);
+                    }
+                    return;
+                }
                 if (_rideTime >= rideDuration)
                 {
                     _arriving = true;
-                    StartCoroutine(ArriveRoutine());
+                    _arrivalRoutine=StartCoroutine(ArriveRoutine());
                 }
             }
         }
+        void OnDestroy(){if(Instance==this)Instance=null;foreach(var material in _ownedMaterials)if(material!=null)Destroy(material);}
     }
 
     /// <summary>站台上的车门：按 E 上车。</summary>
@@ -521,12 +578,19 @@ namespace MedusaHorror.Gameplay
     /// <summary>车厢前端的车门：按 E 下车回到站台。</summary>
     public class TrainLeavePoint : MonoBehaviour, IInteractable
     {
-        public string Hint { get { return "下车 · 回到站台（E）"; } }
-        public bool CanInteract { get { return true; } }
+        public string Hint { get { return "中止行程 · 返回站台并退票（E）"; } }
+        public bool CanInteract { get { return TrainRide.Instance!=null&&TrainRide.Instance.Riding&&!SceneLoader.IsLoading&&!InputReader.blocked; } }
 
         public void Interact()
         {
             if (TrainRide.Instance != null) TrainRide.Instance.Leave();
         }
+    }
+    public sealed class TrainRelayPoint:MonoBehaviour,IInteractable
+    {
+        public string Hint=>SaveSystem.Data.trainRelayInspected?"车载配电 · 按 E 复位线路":"车载配电 · 按 E 检查故障";
+        public bool CanInteract=>TrainRide.Instance!=null&&TrainRide.Instance.RelayFault&&!InputReader.blocked;
+        float _next;
+        public void Interact(){if(!CanInteract||Time.time<_next)return;_next=Time.time+.4f;TrainRide.Instance.InspectRelay();}
     }
 }

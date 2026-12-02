@@ -14,8 +14,8 @@ namespace MedusaHorror.UI
                 case "W0_Base":title="保安队训练场";sub="近战练习 / 战术观察训练";break;
                 case "W1_Hospital":title="无名医院";sub="序章 · 苏醒";break;
                 case "W2_Wasteland":title="旧村庄";sub="野外探索 · 旧村庄与荒原村道";break;
-                case "W3_Subway":title="废弃地铁";sub="探索站台 · 前往列车入口，准备 200 信用点车费";break;
-                case "W4_NeonStreet":title="霓虹街区";sub="黑刃工坊 / 义体门诊 · 整备后前往离场星门";break;
+                case "W3_Subway":title="列车中转站";sub="查看线路 · 选择目的地 · 留意车内广播";break;
+                case "W4_NeonStreet":title="霓虹街区";sub="自由探索与生存 · 搜集整备 · 可选委托";break;
                 case "W5_AlienGate":title="异星之门";sub="抵达星门控制台 · 按 E 点亮后走入门内";break;
                 default:StoryBanner.Clear();return;
             }

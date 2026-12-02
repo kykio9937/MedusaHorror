@@ -12,6 +12,7 @@ namespace MedusaHorror.Core
 
         IEnumerator Start()
         {
+            if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="W4_NeonStreet")yield break;
             if (string.IsNullOrEmpty(toast)) yield break;
             yield return new WaitForSeconds(delay);
             Gameplay.LootToast.Show(toast);

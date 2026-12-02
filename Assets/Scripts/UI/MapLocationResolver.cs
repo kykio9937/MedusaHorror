@@ -29,13 +29,16 @@ namespace MedusaHorror.UI
                     SceneName = "旧村庄";
                     Add("村庄中央广场", new Vector3(0, 2, 0), new Vector3(32, 8, 32)); break;
                 case "W3_Subway":
-                    SceneName = "废弃地铁";
+                    SceneName = "列车中转站";
                     Add("西侧平行通廊", new Vector3(-9.45f, 2, 0), new Vector3(9.2f, 6, 36));
                     Add("南侧站台", new Vector3(0, 2, -23), new Vector3(8.5f, 6, 22));
                     Add("北侧站台", new Vector3(0, 2, 23), new Vector3(8.5f, 6, 22)); break;
                 case "W4_NeonStreet":
                     SceneName = "霓虹街区";
-                    Add("霓虹公寓 7B", new Vector3(-12.5f, 1.6f, 3), new Vector3(5.1f, 3.6f, 6.6f), 20); break;
+                    Add("霓虹公寓 7B", new Vector3(-32, 2, -58), new Vector3(5.5f, 4, 7), 20);
+                    Add("南侧整备街",new Vector3(-20,2,-59),new Vector3(35,5,18),3);
+                    Add("旧街探索区",new Vector3(-14,2,-33),new Vector3(38,5,28),2);
+                    Add("北侧信号接入区",new Vector3(-14,2,-7),new Vector3(38,5,22),2);break;
                 case "W5_AlienGate": SceneName = "异星之门"; break;
                 default: SceneName = "未知区域"; break;
             }
@@ -76,6 +79,7 @@ namespace MedusaHorror.UI
         }
         public string AreaName(Vector3 position)
         {
+            if(_scene=="W3_Subway"&&TrainRide.Instance!=null&&TrainRide.Instance.Riding)return TrainRide.Instance.RelayFault?"列车车厢 · 配电故障":"列车车厢 · 行驶中";
             if (_scene == "W1_Hospital" && position.y >= 13.5f) return "天台星门平台";
             int priority = int.MinValue; string result = null;
             foreach (var area in _areas)

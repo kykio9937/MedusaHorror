@@ -25,6 +25,7 @@ namespace MedusaHorror.Gameplay
         public float detectRange = 18f;
         public float loseRange = 30f;
         public float heightOffset = 0f;
+        public bool respectWalls;
 
         [Header("奖励")]
         public float xpReward = 22f;
@@ -35,6 +36,7 @@ namespace MedusaHorror.Gameplay
         public string dropItemKind = "材料";
 
         public bool IsDead { get { return _dead; } }
+        public event System.Action<Monster> Died;
         public Transform Transform { get { return transform; } }
         public float Health { get; private set; }
         public float Health01 { get { return maxHealth <= 0.01f ? 0f : Mathf.Clamp01(Health / maxHealth); } }
@@ -48,6 +50,7 @@ namespace MedusaHorror.Gameplay
         Transform _body;
         Renderer[] _renderers;
         MaterialPropertyBlock _mpb;
+        readonly System.Collections.Generic.List<Material> _ownedMaterials=new System.Collections.Generic.List<Material>();
         Transform _eyeRoot;
 
         static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -182,10 +185,11 @@ namespace MedusaHorror.Gameplay
             _renderers = GetComponentsInChildren<Renderer>(true);
         }
 
-        static Material MakeMat(Color color, Color emission)
+        Material MakeMat(Color color, Color emission)
         {
             var sh = Shader.Find("Standard");
             var m = new Material(sh != null ? sh : Shader.Find("Diffuse"));
+            _ownedMaterials.Add(m);
             m.color = color;
             if (m.HasProperty("_EmissionColor"))
             {
@@ -194,6 +198,7 @@ namespace MedusaHorror.Gameplay
             }
             return m;
         }
+        void OnDestroy(){foreach(var material in _ownedMaterials)if(material!=null)Destroy(material);}
 
         void Tint(Color body, Color eye)
         {
@@ -344,6 +349,13 @@ namespace MedusaHorror.Gameplay
 
         void Attack(Transform player)
         {
+            if(respectWalls)
+            {
+                Vector3 origin=transform.position+Vector3.up;
+                Vector3 ray=player.position+Vector3.up-origin;
+                foreach(var hit in Physics.RaycastAll(origin,ray.normalized,ray.magnitude,~0,QueryTriggerInteraction.Ignore))
+                    if(!hit.transform.IsChildOf(transform)&&!hit.transform.IsChildOf(player))return;
+            }
             _nextAttack = Time.time + attackInterval;
             var pz = player.GetComponentInParent<PlayerPetrify>();
             if (pz != null && !pz.dead)
@@ -398,7 +410,8 @@ namespace MedusaHorror.Gameplay
                 var r = _renderers[i];
                 if (r == null) continue;
                 r.GetPropertyBlock(_mpb);
-                _mpb.SetColor(ColorId, c);
+                var baseColor=respectWalls&&r.sharedMaterial!=null&&r.sharedMaterial.HasProperty(ColorId)?r.sharedMaterial.color:Color.white;
+                _mpb.SetColor(ColorId, _hitFlash>0f?c:baseColor);
                 r.SetPropertyBlock(_mpb);
             }
         }
@@ -408,6 +421,7 @@ namespace MedusaHorror.Gameplay
             if (_dead) return;
             _dead = true;
             State = "dead";
+            Died?.Invoke(this);
             SaveSystem.Data.killCount++;
 
             Progression.AddXp(xpReward);
@@ -445,7 +459,11 @@ namespace MedusaHorror.Gameplay
             var shape = ps.shape; shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Sphere; shape.radius = 0.5f;
             var rend = go.GetComponent<ParticleSystemRenderer>();
-            if (rend != null) rend.material = new Material(Shader.Find("Sprites/Default"));
+            if (rend != null)
+            {
+                var material=new Material(Shader.Find("Sprites/Default"));rend.sharedMaterial=material;
+                go.AddComponent<MonsterFxCleanup>().ownedMaterial=material;
+            }
             ps.Play();
             Object.Destroy(go, 2f);
         }
@@ -467,6 +485,11 @@ namespace MedusaHorror.Gameplay
         }
     }
 
+    public sealed class MonsterFxCleanup:MonoBehaviour
+    {
+        public Material ownedMaterial;
+        void OnDestroy(){if(ownedMaterial!=null)Destroy(ownedMaterial);}
+    }
     /// <summary>玩家引用缓存，怪物不必每帧 Find。</summary>
     public static class PlayerRef
     {

@@ -25,7 +25,7 @@ namespace MedusaHorror.UI
             Choice(rt,"第三人称如何解锁？",-20,()=>Talk(new[]{"从我东侧约十米处的训练场入口按 E 进入W0。场内正前方有教官训练台。","达到10级后，在训练台按 E 并完成讲解，才会解锁 T 切换第三人称。剑可用两种视角，枪只能第一人称。医院试炼始终锁定第一人称。"},()=>{
                 var point=FindObjectsOfType<WorldTravelPoint>();foreach(var p in point)if(p.destination=="W0_Base")TrainingNavigation.Mark(p.transform);
             }));
-            Choice(rt,"交通与试炼入口",-105,()=>Talk(new[]{"北侧试炼门返回医院，西门通往野外旧村庄。东侧交通门需要20级，门后是列车中转站。","列车上车前选择目的地；去霓虹或异星票价200信用点，返回堡垒免费。"}));
+            Choice(rt,"交通与试炼入口",-105,()=>Talk(new[]{"北侧试炼门返回医院，西门通往野外旧村庄。东侧交通门需要20级，门后是列车中转站。","列车上车前选择目的地；所有线路单程200信用点，返回堡垒同样收费，出门前记得预留返程车费。"}));
             Choice(rt,"保存安全检查点",-190,()=>{Close();if(CheckpointSystem.Capture("保安队驻地"))LootToast.Show("驻地检查点已保存");});
             Choice(rt,"结束交谈",-270,Close);MenuTheme.Apply(rt);
         }

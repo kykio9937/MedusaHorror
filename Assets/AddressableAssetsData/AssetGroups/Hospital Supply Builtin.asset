@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Hospital Supply Builtin
+  m_EditorClassIdentifier: 
+  m_GroupName: Hospital Supply Builtin
+  m_Data:
+    m_SerializedData: []
+  m_GUID: f7fc726716bc14c4a9796a6506948bd1
+  m_SerializeEntries:
+  - m_GUID: 0971b100d27429248aae97562b20bbfc
+    m_Address: hospital.supply.model.local
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - hospital-supply-local
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 333e5d1110efa8c41b5dbc4f8aa3e3ac
+    m_Address: hospital.supply.config.local
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - hospital-supply-local
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: e4404d5bb60bb174bb9aeee186af6330, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 618ae2046fc71c94f9c4ac3c65f04412, type: 2}
+    - {fileID: 11400000, guid: ed543c483bbd99f4385047345fa03c87, type: 2}

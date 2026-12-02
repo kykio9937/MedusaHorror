@@ -247,6 +247,9 @@ namespace MedusaHorror.Core
 
         static void SetupObjectives(Scene scene)
         {
+            // 中转站按购票/车程阶段推进，不再套用“走到车门即通关”的探索模板。
+            if(scene.name==SubwayScene){StationExperience.ShowObjective();return;}
+            if(scene.name==NeonStreetScene){NeonExperience.Ensure();return;}
             if (scene.name == HospitalScene)
             {
                 SetupHospitalObjectives();

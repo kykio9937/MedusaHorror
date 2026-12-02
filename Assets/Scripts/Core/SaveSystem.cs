@@ -83,6 +83,20 @@ namespace MedusaHorror.Core
         public List<string> endingsSeen = new List<string>();
         [Tooltip("地铁随机遭遇走到过的最深层数")]
         public int subwayBestDepth = 0;
+        [Header("列车车票与车程")]
+        public string trainDestination="";
+        public int trainFare;
+        public bool trainRelayInspected,trainRelayRestored;
+        public bool stationBriefingRead;
+        public string lastTrainArrival="";
+        public int trainTrips;
+        [Header("霓虹街区委托")]
+        public bool neonContractAccepted;
+        public int neonRelayMask;
+        public int neonGuardMask;
+        public bool neonContractClaimed;
+        public bool neonEmergencySupplyTaken;
+        public int neonScavengeMask;
         [Header("背包")]
         public List<ItemStack> items = new List<ItemStack>();
 

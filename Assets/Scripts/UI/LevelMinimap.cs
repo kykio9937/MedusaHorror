@@ -36,7 +36,7 @@ namespace MedusaHorror.UI
         float _ortho=42,_baseOrtho=42,_zoom=1;
         int _floor=-1;
         bool _visible=true,_available=true,_collapsed;
-        enum Kind { Enemy, Exit, Train, Shop, Item }
+        enum Kind { Enemy, Exit, Train, Shop, Item, Mission }
         class MapIcon { public Transform target; public Image image; public Kind kind; public Monster monster; public MedusaBoss boss; }
         readonly List<MapIcon> _icons=new List<MapIcon>();
         static Sprite _dot,_tri;
@@ -198,6 +198,12 @@ namespace MedusaHorror.UI
             foreach(var p in FindObjectsOfType<WorldTravelPoint>())targets[p.transform]=Kind.Exit;
             foreach(var p in FindObjectsOfType<CombatViewTraining>())targets[p.transform]=Kind.Shop;
             foreach(var p in FindObjectsOfType<TrainBoardPoint>())targets[p.transform]=Kind.Train;
+            foreach(var p in FindObjectsOfType<StationBriefingPoint>())targets[p.transform]=Kind.Shop;
+            foreach(var p in FindObjectsOfType<NeonMissionPoint>())
+                if(p.IsCurrentTarget)targets[p.transform]=Kind.Mission;
+                else if(p.id==0)targets[p.transform]=Kind.Shop;
+                else if(p.HasSupply)targets[p.transform]=Kind.Item;
+            foreach(var p in FindObjectsOfType<TrainRelayPoint>())if(p.CanInteract)targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<ShopPoint>())targets[p.transform]=Kind.Shop;
             foreach(var p in FindObjectsOfType<W1ObjectivePickup>())if(p.CanInteract)targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<HospitalExploration>())targets[p.transform]=Kind.Item;
@@ -216,7 +222,7 @@ namespace MedusaHorror.UI
         void AddIcon(Transform target,Kind kind)
         {
             var rt=Rect(kind+"Icon",_iconRoot,new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero,new Vector2(kind==Kind.Enemy?9:13,kind==Kind.Enemy?9:13));
-            Color color=kind==Kind.Enemy?new Color(1,0.25f,0.22f):kind==Kind.Shop?new Color(0.3f,0.7f,1):kind==Kind.Item?new Color(1,0.8f,0.25f):new Color(0.3f,1,0.55f);
+            Color color=kind==Kind.Enemy?new Color(1,0.25f,0.22f):kind==Kind.Shop?new Color(0.3f,0.7f,1):(kind==Kind.Item||kind==Kind.Mission)?new Color(1,0.8f,0.25f):new Color(0.3f,1,0.55f);
             var image=Image(rt,color);image.sprite=kind==Kind.Exit||kind==Kind.Train?TriSprite():DotSprite();
             _icons.Add(new MapIcon{target=target,image=image,kind=kind,monster=target.GetComponent<Monster>(),boss=target.GetComponent<MedusaBoss>()});
         }
@@ -230,7 +236,7 @@ namespace MedusaHorror.UI
                 var pos=icon.target.position;var p=new Vector2((pos.x-_mapCenter.x)*ppm,(pos.z-_mapCenter.z)*ppm);
                 bool outside=Mathf.Abs(p.x)>half||Mathf.Abs(p.y)>half;
                 // 仅导航目标贴边，远处敌人与物品不挤在边框上。
-                bool navigation=icon.kind==Kind.Exit||icon.kind==Kind.Train;
+                bool navigation=icon.kind==Kind.Exit||icon.kind==Kind.Train||icon.kind==Kind.Mission;
                 if(outside&&!navigation){icon.image.enabled=false;continue;}
                 if(outside)p*=half/Mathf.Max(Mathf.Abs(p.x),Mathf.Abs(p.y));
                 icon.image.rectTransform.anchoredPosition=p;

@@ -53,6 +53,9 @@ namespace MedusaHorror.Core
                 petrify=petrify!=null?petrify.Value:0,data=JsonUtility.ToJson(SaveSystem.Data),
                 clues=scene==CampaignRoute.Trial?UnityEngine.Object.FindObjectsOfType<W1ObjectivePickup>(true).Where(p=>!p.gameObject.activeSelf).Select(p=>p.label).ToArray():new string[0],
                 exploration=HospitalExploration.Found.ToArray(),bossDefeated=scene==CampaignRoute.Trial&&ExitPortal.BossDefeated};
+            // 车厢运行时生成；读档回到有物理地面的站台，凭已保存车票继续，不恢复到空中。
+            if(scene==CampaignRoute.Station&&TrainRide.Instance!=null&&TrainRide.Instance.Riding)
+            {r.position=TrainRide.Instance.StationReturn;r.label="列车行程 · 返回站台后凭票继续";}
             var loadout=player.GetComponent<WeaponLoadout>();
             if(loadout!=null){if(loadout.gun!=null){r.gunAmmo=loadout.gun.AmmoInMagazine;r.gunReserve=loadout.gun.ReserveAmmo;}if(loadout.rifle!=null){r.rifleAmmo=loadout.rifle.AmmoInMagazine;r.rifleReserve=loadout.rifle.ReserveAmmo;}}
             string path=PathFor(SaveSystem.CurrentSlot),temp=path+".tmp";

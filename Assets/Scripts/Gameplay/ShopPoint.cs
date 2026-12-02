@@ -27,6 +27,7 @@ namespace MedusaHorror.Gameplay
         Canvas _canvas;
         Text _body;
         Text _title;
+        readonly List<Button> _buyButtons=new List<Button>();
         readonly MedusaHorror.UI.InteractionPanelInput _panelInput = new MedusaHorror.UI.InteractionPanelInput();
 
         public string Hint { get { return shopName + " · 按 E 进店"; } }
@@ -86,7 +87,16 @@ namespace MedusaHorror.Gameplay
 
         void Open()
         {
-            if (_open) return;
+            if (_open||MedusaHorror.UI.InteractionPanelInput.GameplayBlocked) return;
+            if(UnityEngine.EventSystems.EventSystem.current==null)
+            {
+                var events=new GameObject("ShopEvents",typeof(UnityEngine.EventSystems.EventSystem));events.transform.SetParent(transform,false);
+#if ENABLE_INPUT_SYSTEM
+                events.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>().AssignDefaultActions();
+#else
+                events.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+#endif
+            }
             _panelInput.Open();
             _open = true;
             Cursor.lockState = CursorLockMode.None;
@@ -155,8 +165,14 @@ namespace MedusaHorror.Gameplay
                 sb.AppendLine("[" + (i + 1) + "] " + g.name + " — " + g.desc + " · " + state);
             }
             sb.AppendLine();
-            sb.AppendLine("按数字键购买 · Esc 离开");
+            sb.AppendLine("鼠标点击下方商品购买，或按数字键 · Esc 离开");
             if (_body != null) _body.text = sb.ToString();
+            for(int i=0;i<_buyButtons.Count;i++)
+            {
+                var g=_goods[i];bool owned=Owned(g.id);
+                _buyButtons[i].interactable=!owned&&Wallet.CanAfford(Pricing.Apply(g.price));
+                _buyButtons[i].GetComponentInChildren<Text>().text=owned?g.name+" · 已装备":"["+(i+1)+"] 购买 "+g.name+" · "+Pricing.Apply(g.price)+"信用点";
+            }
         }
 
         void BuildUi()
@@ -166,18 +182,17 @@ namespace MedusaHorror.Gameplay
             _canvas = go.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = 200;
+            go.AddComponent<GraphicRaycaster>();
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.matchWidthOrHeight = 1f;
 
             var bg = new GameObject("Bg", typeof(RectTransform));
             bg.transform.SetParent(go.transform, false);
             var brt = bg.GetComponent<RectTransform>();
-            brt.anchorMin = Vector2.zero;
-            brt.anchorMax = Vector2.one;
-            brt.offsetMin = Vector2.zero;
-            brt.offsetMax = Vector2.zero;
+            brt.anchorMin = brt.anchorMax = new Vector2(.5f,.5f);
+            brt.sizeDelta=new Vector2(1180,920);
             var img = bg.AddComponent<Image>();
             img.color = new Color(0.02f, 0.03f, 0.05f, 0.97f);
 
@@ -187,18 +202,32 @@ namespace MedusaHorror.Gameplay
             trt.anchorMin = new Vector2(0.5f, 0.5f);
             trt.anchorMax = new Vector2(0.5f, 0.5f);
             trt.pivot = new Vector2(0.5f, 0.5f);
-            trt.sizeDelta = new Vector2(1000f, 700f);
+            trt.sizeDelta = new Vector2(1000f, 440f);
+            trt.anchoredPosition=new Vector2(0,160);
             _body = txtGo.AddComponent<Text>();
             _body.font = MedusaHorror.UI.CjkFont.Get();
-            _body.fontSize = 32;
+            _body.fontSize = 26;
             _body.alignment = TextAnchor.MiddleLeft;
             _body.color = new Color(0.92f, 0.96f, 1f);
             _body.lineSpacing = 1.4f;
             _body.horizontalOverflow = HorizontalWrapMode.Wrap;
             _body.verticalOverflow = VerticalWrapMode.Overflow;
 
-            MedusaHorror.UI.UiSkin.Apply(go.GetComponent<RectTransform>());
+            for(int i=0;i<_goods.Count;i++)
+            {
+                int index=i;var button=MakeButton(bg.transform,"购买",-130-i*80,()=>Buy(index));_buyButtons.Add(button);
+            }
+            MakeButton(bg.transform,"离开商店 / Esc",-380,Close);
+
+            MedusaHorror.UI.MenuTheme.Apply(brt);
             go.SetActive(false);
+        }
+        Button MakeButton(Transform parent,string label,float y,UnityEngine.Events.UnityAction action)
+        {
+            var go=new GameObject("ShopButton",typeof(RectTransform),typeof(Image),typeof(Button));go.transform.SetParent(parent,false);var rt=go.GetComponent<RectTransform>();rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);rt.anchoredPosition=new Vector2(0,y);rt.sizeDelta=new Vector2(950,62);
+            go.GetComponent<Image>().color=new Color(.08f,.16f,.22f);var button=go.GetComponent<Button>();button.onClick.AddListener(action);
+            var textGo=new GameObject("Label",typeof(RectTransform),typeof(Text));textGo.transform.SetParent(go.transform,false);var tr=textGo.GetComponent<RectTransform>();tr.anchorMin=Vector2.zero;tr.anchorMax=Vector2.one;tr.offsetMin=tr.offsetMax=Vector2.zero;
+            var text=textGo.GetComponent<Text>();text.font=MedusaHorror.UI.CjkFont.Get();text.fontSize=24;text.alignment=TextAnchor.MiddleCenter;text.color=Color.white;text.text=label;text.raycastTarget=false;return button;
         }
     }
 }

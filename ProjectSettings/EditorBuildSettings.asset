@@ -22,11 +22,12 @@ EditorBuildSettings:
     guid: 08c24ecdb3cf9894e9ba76f8c329bf24
   - enabled: 1
     path: Assets/Scenes/W3_Subway.unity
-    guid: 29e3c257829d4bc43b1fa4add35d902b
+    guid: d97255e2e3e8719499000eb88b7b0762
   - enabled: 1
     path: Assets/Scenes/W4_NeonStreet.unity
     guid: 8ef509cbde7c8124b87b8177e934a14d
   - enabled: 1
     path: Assets/Scenes/W5_AlienGate.unity
     guid: 10f169369a955fd428f7901481555d23
-  m_configObjects: {}
+  m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: aceb839f3e719b44b9322b9990dd36c8, type: 2}

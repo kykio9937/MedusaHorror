@@ -46,12 +46,14 @@ namespace MedusaHorror.Gameplay
             _targets.Clear();
             var list = SaveSystem.Data.activatedPortals;
             string cur = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if(cur=="W4_NeonStreet"||cur=="W5_AlienGate")_targets.Add(CampaignRoute.Station);
             for (int i = 0; i < list.Count; i++)
             {
                 string scene = list[i];
                 int bar = scene.IndexOf('|');
                 if (bar > 0) scene = scene.Substring(0, bar);
                 if (string.IsNullOrEmpty(scene) || scene == cur) continue;
+                if(!CampaignRoute.CanTravel(cur,scene,out var reason))continue;
                 if (!_targets.Contains(scene)) _targets.Add(scene);
             }
             _open = true;

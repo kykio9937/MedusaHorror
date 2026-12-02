@@ -18,6 +18,10 @@ namespace MedusaHorror.Core
         {
             reason = "";
             if(CheckpointSystem.Restoring)return true;
+            if(source==Station&&target==City&&(!TransitJourney.HasTicket||TransitJourney.Destination!=City))
+                reason="返回堡垒需要购买200信用点车票，请前往列车入口。";
+            if((source=="W4_NeonStreet"||source=="W5_AlienGate")&&target!=Station&&target!=source&&target!="MainMenu")
+                reason="请先返回列车中转站，再购票前往其他地区。";
             if (target == Station && Progression.Level < StationLevel)
                 reason = "交通门需要达到 20 级 · 当前 " + Progression.Level + " 级";
             if ((target == "W4_NeonStreet" || target == "W5_AlienGate") && source != Station && source != "MainMenu" && source != target)
@@ -39,6 +43,11 @@ namespace MedusaHorror.Core
 
         public static void Apply(Scene scene)
         {
+            bool trainArrival=TransitJourney.CompleteArrival(scene.name);
+            if(scene.name==Station)StationExperience.Ensure();
+            if(scene.name=="W4_NeonStreet")NeonExperience.Ensure();
+            if(trainArrival&&scene.name=="W4_NeonStreet")
+                new GameObject("NeonTrainArrival").AddComponent<NeonTrainArrival>();
             MedusaHorror.Player.PlayerViewMode.ResetForScene();
             if(scene.name==Trial)HospitalExploration.Reset();
             CheckpointSystem.Attach();
@@ -62,7 +71,7 @@ namespace MedusaHorror.Core
             if (scene.name == "W4_NeonStreet" || scene.name == "W5_AlienGate")
             {
                 foreach (var portal in Object.FindObjectsOfType<ExitPortal>()) portal.nextSceneOverride = Station;
-                foreach (var portal in Object.FindObjectsOfType<BasePortal>()) portal.targetScene = City;
+                foreach (var portal in Object.FindObjectsOfType<BasePortal>()) portal.targetScene = Station;
             }
             if (scene.name == Station)
                 foreach (var portal in Object.FindObjectsOfType<BasePortal>()) portal.targetScene = City;
