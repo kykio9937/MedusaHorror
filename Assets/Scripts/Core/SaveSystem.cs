@@ -297,6 +297,7 @@ namespace MedusaHorror.Core
 
         static void Normalize(SaveData d)
         {
+            d.lastScene=CampaignRoute.ResolveScene(d.lastScene);
             if(d.hospitalJournal==null)d.hospitalJournal=new List<string>();
             if (d.levels == null) d.levels = new List<LevelRecord>();
             if (d.activatedPortals == null) d.activatedPortals = new List<string>();

@@ -109,12 +109,11 @@ namespace MedusaHorror.Gameplay
                     if(!aimBounds.IntersectRay(ray))continue;
                     if(!HasLineOfSight(camera.transform.position,c,d))continue;
                 }
-                Vector3 to = ((MonoBehaviour)d).transform.position - origin;
+                Vector3 to = c.bounds.center - origin;
                 to.y = 0f;
-                if (to.sqrMagnitude < 0.0001f) continue;
-                if (Vector3.Dot(fwd, to.normalized) < facingDot) continue;
+                if (to.sqrMagnitude > 0.01f && Vector3.Dot(fwd, to.normalized) < facingDot) continue;
                 if (!HasLineOfSight(origin, c, d)) continue;
-                float dist = to.magnitude;
+                float dist = Vector3.Distance(origin,c.ClosestPoint(origin));
                 if (dist < bestDist) { bestDist = dist; best = d; }
             }
             return best;

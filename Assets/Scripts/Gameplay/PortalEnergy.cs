@@ -27,6 +27,7 @@ namespace MedusaHorror.Gameplay
         Material _mat;
         ExitPortal _portal;
         float _t;
+        Vector3 _baseScale;
         static Texture2D _sharedTex;
 
         public static PortalEnergy Ensure(PortalFrame frame)
@@ -46,11 +47,20 @@ namespace MedusaHorror.Gameplay
         public void Build()
         {
             if (_quad != null) return;
+            var saved=transform.Find("PortalEnergyFilm");
+            if(saved!=null)
+            {
+                _quad=saved;var renderer=saved.GetComponent<Renderer>();
+                _baseScale=saved.localScale;
+                if(renderer!=null)_mat=Application.isPlaying?renderer.material:renderer.sharedMaterial;
+                var lightTransform=transform.Find("PortalEnergyLight");if(lightTransform!=null)_light=lightTransform.GetComponent<Light>();
+                return;
+            }
 
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = "PortalEnergyFilm";
             var col = quad.GetComponent<Collider>();
-            if (col != null) Destroy(col);
+            if (col != null) {if(Application.isPlaying)Destroy(col);else DestroyImmediate(col);}
 
             quad.transform.SetParent(transform, false);
             // 门扇平面是本地 YZ 平面（法线本地 +X），宽度沿本地 Z
@@ -70,6 +80,7 @@ namespace MedusaHorror.Gameplay
             quad.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             _quad = quad.transform;
+            _baseScale=_quad.localScale;
 
             // 门洞中心补一盏青色点光，让能量膜在暗场景里有实体感
             var lightGo = new GameObject("PortalEnergyLight");
@@ -125,7 +136,7 @@ namespace MedusaHorror.Gameplay
             _quad.Rotate(0f, 0f, spinSpeed * Time.deltaTime, Space.Self);
 
             float pulse = 0.85f + 0.15f * Mathf.Sin(_t * pulseSpeed);
-            _quad.localScale = new Vector3(width * pulse, height * pulse, 1f);
+            _quad.localScale = new Vector3(_baseScale.x * pulse, _baseScale.y * pulse, _baseScale.z);
 
             if (_light != null)
             {

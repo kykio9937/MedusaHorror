@@ -17,17 +17,17 @@ namespace MedusaHorror.UI
             switch (scene)
             {
                 case "W2_Stronghold": SceneName="荒原堡垒";
-                    Add("苏醒区",new Vector3(0,2,-18),new Vector3(16,6,14));
-                    Add("保安队驻地",new Vector3(0,2,-5),new Vector3(18,6,12));
-                    Add("保安队训练场入口",new Vector3(9,2,-12),new Vector3(6,6,8),10);
-                    Add("西门 / 野外出口",new Vector3(-22,2,0),new Vector3(12,6,14));
-                    Add("试炼接入区",new Vector3(0,2,20),new Vector3(14,6,12));
-                    Add("交通门广场",new Vector3(22,2,0),new Vector3(12,6,14)); break;
+                    foreach(var captain in Object.FindObjectsOfType<GuardCaptain>())Add("保安队驻地",captain.transform.position+Vector3.up*2,new Vector3(10,8,10),5);
+                    foreach(var entrance in Object.FindObjectsOfType<WorldTravelPoint>())
+                        Add(entrance.trainingHub?"试炼与训练接入区":entrance.destination=="W0_Base"?"保安队训练场入口":entrance.destination=="W1_Hospital"?"试炼接入区":entrance.destination=="W2_Wasteland"?"荒原出入口":"交通门广场",entrance.transform.position+Vector3.up*2,new Vector3(7,8,7),10);
+                    break;
                 case "W0_Base": SceneName = "保安队训练场"; break;
                 case "W1_Hospital": SceneName = "无名医院"; Hospital(); break;
                 case "W2_Wasteland":
                     SceneName = "旧村庄";
-                    Add("村庄中央广场", new Vector3(0, 2, 0), new Vector3(32, 8, 32)); break;
+                    var campfire=GameObject.Find("SquareCampfire");
+                    var center=campfire!=null?campfire.transform.position:new Vector3(1207.8f,104.1f,1233.2f);
+                    Add("村庄中央广场", center+Vector3.up*2, new Vector3(32, 8, 32)); break;
                 case "W3_Subway":
                     SceneName = "列车中转站";
                     Add("西侧平行通廊", new Vector3(-9.45f, 2, 0), new Vector3(9.2f, 6, 36));

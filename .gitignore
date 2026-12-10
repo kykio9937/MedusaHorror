@@ -58,6 +58,13 @@ Assets/QFX/
 Assets/Kevin Iglesias/
 Assets/Standard Assets/
 Assets/_TerrainAutoUpgrade/
+# 本轮从本地资源库筛选的美术源文件；来源与恢复清单见 docs/素材替换与适配记录.md
+/Assets/_DLNK/
+/Assets/_DLNK.meta
+/Assets/Sci_Fi_Characters_Pack_Vol.2/
+/Assets/Sci_Fi_Characters_Pack_Vol.2.meta
+/Assets/LeartesStudios/
+/Assets/LeartesStudios.meta
 
 # 根目录临时截图与调试产物
 /*.png

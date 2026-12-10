@@ -15,6 +15,7 @@ namespace MedusaHorror.UI
         }
         void Build()
         {
+            W2ChoicePanel.EnsureEvents();
             _input.Open();
             var canvas=new GameObject("Canvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));canvas.transform.SetParent(transform,false);canvas.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;canvas.GetComponent<Canvas>().sortingOrder=510;
             var scaler=canvas.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);
@@ -22,10 +23,10 @@ namespace MedusaHorror.UI
             Label(rt,"保安队队长 · 有什么想问的？",250,30);
             Choice(rt,"巡防任务 / 交付报告",150,()=>{var captain=_captain;Close();captain.DiscussPatrol();});
             Choice(rt,"了解这个世界",65,()=>Talk(new[]{"石化灾害之后，许多道路与旧城市都被怪物占据。堡垒靠城墙、巡防队和彼此支援的居民维持生活。","城外的旧村庄保留着物资和幸存者的线索。凝视会积累石化；利用掩体断开视线，带上净化物资，永远为撤退留条路。","信用点用于补给、装备和列车。任务与探索帮助你成长，但不要只追着等级跑，活着回城才是巡防的第一条规矩。"}));
-            Choice(rt,"第三人称如何解锁？",-20,()=>Talk(new[]{"从我东侧约十米处的训练场入口按 E 进入W0。场内正前方有教官训练台。","达到10级后，在训练台按 E 并完成讲解，才会解锁 T 切换第三人称。剑可用两种视角，枪只能第一人称。医院试炼始终锁定第一人称。"},()=>{
-                var point=FindObjectsOfType<WorldTravelPoint>();foreach(var p in point)if(p.destination=="W0_Base")TrainingNavigation.Mark(p.transform);
+            Choice(rt,"找到训练入口 / 第三人称解锁",-20,()=>Talk(new[]{"训练接入站在中央广场通往出生点的路旁，是一座蓝色能量门，医院和W0共用。我会标记它；沿屏幕和左上角地图的训练入口标记走过去，按 E 选择目的地。","达到10级后，在W0训练台按 E 完成讲解，解锁 T 切换第三人称。剑可用两种视角，枪只能第一人称。医院始终第一人称。"},()=>{
+                var point=FindObjectsOfType<WorldTravelPoint>();foreach(var p in point)if(p.trainingHub)TrainingNavigation.Mark(p.transform);
             }));
-            Choice(rt,"交通与试炼入口",-105,()=>Talk(new[]{"北侧试炼门返回医院，西门通往野外旧村庄。东侧交通门需要20级，门后是列车中转站。","列车上车前选择目的地；所有线路单程200信用点，返回堡垒同样收费，出门前记得预留返程车费。"}));
+            Choice(rt,"交通与试炼入口",-105,()=>Talk(new[]{"广场路旁的蓝色训练门可选择医院或W0；村庄沿城门外马路步行前往，不再使用独立场景传送。中央广场大型交通门需要20级，通往列车中转站。","列车所有线路单程200信用点，返回堡垒同样收费。"}));
             Choice(rt,"保存安全检查点",-190,()=>{Close();if(CheckpointSystem.Capture("保安队驻地"))LootToast.Show("驻地检查点已保存");});
             Choice(rt,"结束交谈",-270,Close);MenuTheme.Apply(rt);
         }
@@ -49,7 +50,7 @@ namespace MedusaHorror.UI
         {
             var old=FindObjectOfType<TrainingNavigation>();if(old!=null)Destroy(old.gameObject);
             var go=new GameObject("TrainingNavigation");go.AddComponent<TrainingNavigation>()._target=target;
-            StoryBanner.Show("训练场入口已标记","沿左上角地图的蓝色图标前往保安队东侧；入口前按 E 进入。",6);
+            StoryBanner.Show("训练场入口已标记","沿左上角地图标记找到训练场终端，靠近后按 E 进入。",6);
         }
         void Update()
         {

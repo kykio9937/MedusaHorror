@@ -10,6 +10,7 @@ namespace MedusaHorror.Core
     [Serializable] public class CheckpointRecord
     {
         public int version=1;
+        public int layoutRevision;
         public string scene, label, savedAt;
         public Vector3 position;
         public float yaw, petrify;
@@ -37,6 +38,7 @@ namespace MedusaHorror.Core
                 {
                     if(!File.Exists(path))continue;
                     var r=JsonUtility.FromJson<CheckpointRecord>(File.ReadAllText(path));
+                    if(r!=null&&r.scene==CampaignRoute.Wild){r.scene=CampaignRoute.City;r.layoutRevision=-1;}
                     if(r!=null&&r.version==1&&!string.IsNullOrEmpty(r.data)&&Application.CanStreamedLevelBeLoaded(r.scene)&&JsonUtility.FromJson<SaveData>(r.data)!=null)return r;
                 }catch{ }
             }
@@ -57,6 +59,7 @@ namespace MedusaHorror.Core
             if(scene==CampaignRoute.Station&&TrainRide.Instance!=null&&TrainRide.Instance.Riding)
             {r.position=TrainRide.Instance.StationReturn;r.label="列车行程 · 返回站台后凭票继续";}
             var loadout=player.GetComponent<WeaponLoadout>();
+            var layout=UnityEngine.Object.FindObjectOfType<FortressLayout>();if(layout!=null)r.layoutRevision=layout.revision;
             if(loadout!=null){if(loadout.gun!=null){r.gunAmmo=loadout.gun.AmmoInMagazine;r.gunReserve=loadout.gun.ReserveAmmo;}if(loadout.rifle!=null){r.rifleAmmo=loadout.rifle.AmmoInMagazine;r.rifleReserve=loadout.rifle.ReserveAmmo;}}
             string path=PathFor(SaveSystem.CurrentSlot),temp=path+".tmp";
             try
@@ -88,7 +91,9 @@ namespace MedusaHorror.Core
             if(_pending==null)return false;
             var r=_pending;_pending=null;
             var player=UnityEngine.Object.FindObjectOfType<ThirdPersonController>();if(player==null)return false;
-            var controller=player.GetComponent<CharacterController>();controller.enabled=false;player.transform.position=r.position;player.SetYaw(r.yaw);controller.enabled=true;
+            var layout=UnityEngine.Object.FindObjectOfType<FortressLayout>();
+            var restoredPosition=layout!=null?layout.ResolveCheckpoint(r.position,r.layoutRevision):r.position;
+            var controller=player.GetComponent<CharacterController>();controller.enabled=false;player.transform.position=restoredPosition;player.SetYaw(r.yaw);controller.enabled=true;
             var pz=player.GetComponent<PlayerPetrify>();if(pz!=null)pz.value=Mathf.Clamp(r.petrify,0,pz.maxValue*0.65f);
             var loadout=player.GetComponent<WeaponLoadout>();if(loadout!=null){if(loadout.gun!=null)loadout.gun.RestoreAmmo(r.gunAmmo,r.gunReserve);if(loadout.rifle!=null)loadout.rifle.RestoreAmmo(r.rifleAmmo,r.rifleReserve);}
             if(r.scene==CampaignRoute.Trial)

@@ -9,6 +9,7 @@ namespace MedusaHorror.Core
         public const string City = "W2_Stronghold";
         public const string Trial = "W1_Hospital";
         public const string Wild = "W2_Wasteland";
+        public static string ResolveScene(string scene)=>scene==Wild?City:scene;
         public const string Station = "W3_Subway";
         public const int StationLevel = 20;
         public static string PreviousScene { get; private set; }

@@ -61,7 +61,7 @@ namespace MedusaHorror.Gameplay
             }
         }
 
-        public bool CanInteract { get { return !QuestSystem.Claimed(def.id); } }
+        public bool CanInteract { get { return !DialogueSystem.IsOpen&&!SceneLoader.IsLoading; } }
 
         public void Interact()
         {

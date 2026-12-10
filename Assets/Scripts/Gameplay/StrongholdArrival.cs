@@ -13,15 +13,14 @@ namespace MedusaHorror.Gameplay
             var player=FindObjectOfType<MedusaHorror.Player.ThirdPersonController>();
             if(player!=null && CampaignRoute.PreviousScene==CampaignRoute.Wild)
             {
-                var cc=player.GetComponent<CharacterController>();cc.enabled=false;player.transform.position=new Vector3(-19,0.2f,0);cc.enabled=true;
+                var entrance=System.Array.Find(FindObjectsOfType<WorldTravelPoint>(),p=>p.destination==CampaignRoute.Wild);
+                var layout=FindObjectOfType<FortressLayout>();
+                var arrival=layout!=null?layout.safeSpawn:player.transform.position;
+                if(entrance!=null&&UnityEngine.AI.NavMesh.SamplePosition(entrance.transform.position+entrance.transform.forward*2,out var hit,4,UnityEngine.AI.NavMesh.AllAreas))arrival=hit.position+Vector3.up*.15f;
+                var cc=player.GetComponent<CharacterController>();cc.enabled=false;player.transform.position=arrival;cc.enabled=true;
             }
             GuardCaptain.ShowObjective();
-            if (SaveSystem.Data.hospitalTrainingPassed && !SaveSystem.Data.captainBriefingDone)
-            {
-                while (DialogueSystem.IsOpen || MedusaHorror.Player.InputReader.blocked) yield return null;
-                var captain = FindObjectOfType<GuardCaptain>();
-                if (captain != null) captain.Interact();
-            }
+            // 队长所有剧情由玩家靠近后按 E 发起，抵达主城不再自动打开对话。
         }
     }
 }

@@ -24,7 +24,8 @@ namespace MedusaHorror.Gameplay
             var player=FindObjectOfType<ThirdPersonController>();var board=FindObjectOfType<TrainBoardPoint>();
             if(player==null||board==null)yield break;
             // 使用固定出生区坐标，不随检查点恢复后的位置重复漂移。
-            Vector3 spot=new Vector3(1.2f,.5f,4.1f);
+            var dispatchAnchor=GameObject.Find("StationDispatchAnchor");
+            Vector3 spot=dispatchAnchor!=null?dispatchAnchor.transform.position:new Vector3(1.2f,.5f,4.1f);
             float closest=6;
             foreach(var ground in Physics.RaycastAll(spot+Vector3.up*2,Vector3.down,5,~0,QueryTriggerInteraction.Ignore))
                 if(!ground.transform.IsChildOf(player.transform)&&ground.normal.y>.6f&&ground.distance<closest){closest=ground.distance;spot=ground.point;}

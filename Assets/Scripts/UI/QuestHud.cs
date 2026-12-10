@@ -17,6 +17,7 @@ namespace MedusaHorror.UI
         Text _text;
         Canvas _canvas;
         bool _hidden;
+        float _refreshTimer;
         readonly StringBuilder _sb = new StringBuilder(256);
 
         public static QuestHud Instance { get { return _inst; } }
@@ -43,6 +44,7 @@ namespace MedusaHorror.UI
             QuestSystem.Changed -= Refresh;
             if (_inst == this) _inst = null;
         }
+        void Update(){_refreshTimer-=Time.unscaledDeltaTime;if(_refreshTimer<=0){_refreshTimer=.5f;Refresh();}}
 
         void BuildUi()
         {
@@ -59,11 +61,12 @@ namespace MedusaHorror.UI
             var panel = new GameObject("Panel", typeof(RectTransform));
             panel.transform.SetParent(canvasGo.transform, false);
             var prt = (RectTransform)panel.transform;
-            prt.anchorMin = new Vector2(1f, 1f);
-            prt.anchorMax = new Vector2(1f, 1f);
-            prt.pivot = new Vector2(1f, 1f);
-            prt.sizeDelta = new Vector2(320f, 200f);
-            prt.anchoredPosition = new Vector2(-24f, -80f);
+            prt.anchorMin = new Vector2(0f, 1f);
+            prt.anchorMax = new Vector2(0f, 1f);
+            prt.pivot = new Vector2(0f, 1f);
+            prt.sizeDelta = new Vector2(310f, 250f);
+            prt.anchoredPosition = new Vector2(24f, -486f);
+            var bg=panel.AddComponent<Image>();bg.color=new Color(.025f,.04f,.05f,.85f);bg.raycastTarget=false;
 
             var txtGo = new GameObject("Quests", typeof(RectTransform));
             txtGo.transform.SetParent(panel.transform, false);
@@ -75,7 +78,7 @@ namespace MedusaHorror.UI
             _text = txtGo.AddComponent<Text>();
             _text.font = CjkFont.Get();
             _text.fontSize = 19;
-            _text.alignment = TextAnchor.UpperRight;
+            _text.alignment = TextAnchor.UpperLeft;
             _text.color = new Color(0.88f, 0.86f, 0.80f, 0.95f);
             _text.raycastTarget = false;
             _text.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -87,6 +90,9 @@ namespace MedusaHorror.UI
             if (_text == null) return;
             if (_hidden) { if (_canvas != null) _canvas.gameObject.SetActive(false); return; }
             _sb.Length = 0;
+            _sb.AppendLine("任务追踪  ·  I 查看任务");
+            if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="W2_Stronghold")
+                _sb.AppendLine(!SaveSystem.Data.captainBriefingDone?"主线 · 前往城堡门口与队长交谈":!SaveSystem.Data.firstWildPatrolDone?"主线 · 向队长接取旧村巡防，查看广场后返回":!SaveSystem.Data.firstWildPatrolClaimed?"主线 · 向队长交付巡防报告":"主线 · 在荒原成长，20级开放交通门");
 
             var quests = SaveSystem.Data.quests;
             int shown = 0;
@@ -105,8 +111,9 @@ namespace MedusaHorror.UI
                 shown++;
             }
 
-            _text.text = _sb.Length == 0 ? "" : _sb.ToString();
-            if (_canvas != null) _canvas.gameObject.SetActive(shown > 0);
+            if(shown==0)_sb.AppendLine("暂无支线 · 与居民交谈获取委托");
+            _text.text = _sb.ToString();
+            if (_canvas != null) _canvas.gameObject.SetActive(true);
         }
 
         public void SetShown(bool show)

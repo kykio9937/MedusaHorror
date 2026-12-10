@@ -36,6 +36,8 @@ namespace MedusaHorror.Core
         static void Apply(Scene scene)
         {
             CampaignRoute.Apply(scene);
+            var controlledPlayer=Object.FindObjectOfType<ThirdPersonController>();
+            if(controlledPlayer!=null&&controlledPlayer.GetComponent<PlayerInteractor>()==null)controlledPlayer.gameObject.AddComponent<PlayerInteractor>();
             SceneGuidance.Enter(scene);
             // P0-1 UI 中文字体
             int fixedText = CjkFont.Apply();
@@ -99,12 +101,14 @@ namespace MedusaHorror.Core
             LevelMinimap.Ensure(scene.name);
             if (scene.name == CampaignRoute.City)
                 new GameObject("StrongholdArrival").AddComponent<StrongholdArrival>();
-            if (scene.name == WastelandScene) new GameObject("WildPatrolDirector").AddComponent<WildPatrolDirector>();
+            if(scene.name==CampaignRoute.City)new GameObject("TrainingEntranceGuide").AddComponent<TrainingEntranceGuide>();
+            if (scene.name == CampaignRoute.City) new GameObject("WildPatrolDirector").AddComponent<WildPatrolDirector>();
             PortalCompass.Ensure();
 
             // 信用点 + 任务追踪 HUD（主菜单隐藏）
             var wallet = CurrencyHud.Ensure();
             var questHud = QuestHud.Ensure();
+            if(scene.name!=MenuScene)QuestJournal.Ensure();
             bool inMenu = scene.name == MenuScene;
             wallet.SetShown(!inMenu);
             questHud.SetShown(!inMenu);

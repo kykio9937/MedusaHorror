@@ -6,17 +6,21 @@ namespace MedusaHorror.Gameplay
 {
     public class GuardCaptain : MonoBehaviour, IInteractable
     {
+        [Tooltip("模型脚底对齐偏移；不同人物不再共用固定高度。")]
+        public Vector3 modelRootOffset = new Vector3(0, 0.16f, 0);
+        [Tooltip("启用后保留场景内手动设置的模型位置和朝向。")]
+        public bool preserveScenePlacement;
         Animator _animator;
         void Start()
         {
             _animator=GetComponentInChildren<Animator>();
             foreach(var t in GetComponentsInChildren<Transform>(true))if(t.name=="Kazuko_claymore")t.gameObject.SetActive(false);
             var player=FindObjectOfType<MedusaHorror.Player.ThirdPersonController>();
-            if(player!=null){var d=player.transform.position-transform.position;d.y=0;if(d.sqrMagnitude>0.01f)transform.rotation=Quaternion.LookRotation(d);}
+            if(!preserveScenePlacement&&player!=null){var d=player.transform.position-transform.position;d.y=0;if(d.sqrMagnitude>0.01f)transform.rotation=Quaternion.LookRotation(d);}
         }
         void LateUpdate()
         {
-            if(_animator!=null&&_animator.transform!=transform){_animator.transform.localPosition=new Vector3(0,0.16f,0);_animator.transform.localRotation=Quaternion.identity;}
+            if(!preserveScenePlacement&&_animator!=null&&_animator.transform!=transform){_animator.transform.localPosition=modelRootOffset;_animator.transform.localRotation=Quaternion.identity;}
         }
         public string Hint => SaveSystem.Data.captainBriefingDone ? "保安队队长 · 交谈 / 巡防委托" : "保安队队长 · 听他说明情况";
         public bool CanInteract => !DialogueSystem.IsOpen && !SceneLoader.IsLoading;
@@ -25,10 +29,10 @@ namespace MedusaHorror.Gameplay
             "醒了？别急着站起来。这里是荒原堡垒，我是保安队队长。你已经回来了。",
             "你刚才经历的医院，并不在城外。那是我们留下的虚拟试炼，用来教你搜索物资、使用武器，也教你面对恐惧时怎样活下来。",
             "你是在这里长大的孩子，但城墙不能护着你一辈子。荒原上的怪物会袭击村庄，我们希望你有一天能独立生存，也能保护身边的人。",
-            "现在先在堡垒里认认路。西侧出口通往荒原村道和旧村庄，那些地方能探索，也会遇到真正的危险。记得回来补给，别逞强。",
+            "现在先在堡垒里认认路。沿城门外的连接道路就能走到村庄，不用传送。记得回来补给，别逞强。",
             "想再练习，就去城内单独的试炼门。只有在那里才能重新进入那所医院；试炼结束会回到这里。",
-            "保安队东侧入口通往独立训练场。达到 10 级后，在场内教官训练台学习第三人称观察。剑支持两种视角，枪只在第一人称使用。",
-            "等你成长到 20 级，东侧交通门才允许通行。门后是列车中转站，乘车可以去霓虹街区和其他地方。先把眼前这段路走稳。"
+            "出生点与中央广场之间的蓝色训练门可以选择医院试炼或独立训练场。达到 10 级后，在训练场的教官训练台学习第三人称观察。剑支持两种视角，枪只在第一人称使用。",
+            "等你成长到 20 级，中央广场的交通门才允许通行。门后是列车中转站，乘车可以去霓虹街区和其他地方。先把眼前这段路走稳。"
         };
         public void Interact()
         {
@@ -48,7 +52,7 @@ namespace MedusaHorror.Gameplay
         {
             if(!SaveSystem.Data.firstWildPatrolAccepted&&!SaveSystem.Data.firstWildPatrolDone)
             {
-                DialogueSystem.Ensure().Play("保安队队长",new[]{"第一次巡防不要求你逞英雄。去西门外的旧村庄，确认中央广场的情况，再平安回到这里。","委托：旧村侦察。报告奖励100信用点与120经验。准备好了，就从西门出发。"},()=>{SaveSystem.Data.firstWildPatrolAccepted=true;SaveSystem.Save();ShowObjective();LootToast.Show("已接取委托 · 旧村侦察");});return;
+                DialogueSystem.Ensure().Play("保安队队长",new[]{"第一次巡防不要求你逞英雄。沿城门外连接马路走到村庄，确认广场的情况，再平安回到这里。","委托：旧村侦察。报告奖励100信用点与120经验。准备好了，就沿马路出发。"},()=>{SaveSystem.Data.firstWildPatrolAccepted=true;SaveSystem.Save();ShowObjective();LootToast.Show("已接取委托 · 旧村侦察");});return;
             }
             if (SaveSystem.Data.firstWildPatrolDone && !SaveSystem.Data.firstWildPatrolClaimed)
             {

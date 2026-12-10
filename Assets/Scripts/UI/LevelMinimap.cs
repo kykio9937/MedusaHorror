@@ -205,6 +205,9 @@ namespace MedusaHorror.UI
                 else if(p.HasSupply)targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<TrainRelayPoint>())if(p.CanInteract)targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<ShopPoint>())targets[p.transform]=Kind.Shop;
+            foreach(var p in FindObjectsOfType<NpcQuestGiver>())targets[p.transform]=Kind.Mission;
+            foreach(var p in FindObjectsOfType<GuardCaptain>())targets[p.transform]=Kind.Mission;
+            foreach(var p in FindObjectsOfType<W2QuestSite>())if(QuestSystem.Accepted(p.questId)&&!QuestSystem.Claimed(p.questId))targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<W1ObjectivePickup>())if(p.CanInteract)targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<HospitalExploration>())targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<Monster>())if(!p.IsDead)targets[p.transform]=Kind.Enemy;

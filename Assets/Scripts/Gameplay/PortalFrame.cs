@@ -53,6 +53,14 @@ namespace MedusaHorror.Gameplay
         public void Build()
         {
             if (_root != null) return;
+            var saved=transform.Find("PortalFrameModel");
+            if(saved!=null)
+            {
+                _root=saved;_renderers=saved.GetComponentsInChildren<Renderer>(true);
+                if(_renderers.Length>0&&_renderers[0].sharedMaterial!=null)
+                {_mat=Application.isPlaying?_renderers[0].material:_renderers[0].sharedMaterial;foreach(var r in _renderers)r.sharedMaterial=_mat;}
+                _diag="使用场景内门框";PortalEnergy.Ensure(this);return;
+            }
 
             var prefab = Resources.Load<GameObject>(ModelPath);
             if (prefab == null)
@@ -68,7 +76,7 @@ namespace MedusaHorror.Gameplay
             go.transform.localRotation = Quaternion.Euler(modelEulerOffset + new Vector3(0f, yaw, 0f));
             go.transform.localScale = Vector3.one;
 
-            foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            foreach (var c in go.GetComponentsInChildren<Collider>(true)) {if(Application.isPlaying)Destroy(c);else DestroyImmediate(c);}
 
             _mat = BuildMaterial();
             _renderers = go.GetComponentsInChildren<Renderer>(true);

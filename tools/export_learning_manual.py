@@ -8,6 +8,7 @@ parser.add_argument('--output',required=True)
 args=parser.parse_args()
 root=Path(__file__).resolve().parents[1]
 out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=True)
+(out/'验收证据').mkdir(exist_ok=True)
 work=root.parent/'PlayerAnimationWork'/'ContentDelivery'
 def git(*args):
     return subprocess.check_output(['git','-c',f'safe.directory={root.as_posix()}',*args],cwd=root).decode('utf-8','replace')
@@ -61,7 +62,41 @@ build_report=root.parent/'PlayerAnimationWork/WarningCleanup/build-result.txt'
 if build_report.exists():
     appendix+='\n\n### 最新全场景构建\n\n```text\n'+build_report.read_text(encoding='utf-8-sig')+'\n```\n'
     shutil.copy2(build_report,out/'验收证据/full-project-build.txt')
+appendix+='\n\n# 附录F：W3与W4实测证据（2026-12-02）\n\n以下报告来自已完成的Unity验收，本次导出只整理资料，没有重新运行游戏。W3收费版本42项、W4自由探索版本55项；截图与报告放在分开的目录，避免同名文件互相覆盖。\n'
+for folder,title,screens in [
+    ('W3Experience','W3列车与收费返程',['destinations.png','relay-fault.png','relay-restored.png']),
+    ('W4Experience','W4自由探索与可选支线',['contract-panel.png','combat.png','shop.png'])]:
+    source=root.parent/'PlayerAnimationWork'/folder
+    target=out/'验收证据'/folder;target.mkdir(exist_ok=True)
+    report=source/'result.txt'
+    appendix+=f'\n\n## {title}\n'
+    if report.exists():
+        content=report.read_text(encoding='utf-8-sig',errors='replace')
+        appendix+='\n```text\n'+content.strip()+'\n```\n'
+        shutil.copy2(report,target/'result.txt')
+    else:
+        appendix+='\n本机未找到报告，不能仅凭正文代替验收证据。\n'
+    for name in screens:
+        image=source/name
+        if image.exists():
+            shutil.copy2(image,target/name)
+            appendix+=f'\n\n![{title}：{name}](验收证据/{folder}/{name})\n'
+    for extra in ['audit.txt','scene-audit.txt','progress.txt']:
+        if (source/extra).exists():shutil.copy2(source/extra,target/extra)
+for name in ['W3列车中转站演示流程.md','W4自由探索与可选支线.md']:
+    shutil.copy2(root/'docs'/name,out/'验收证据'/name)
+stamp=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(timespec='seconds')
+manifest={'generatedAt':stamp,'sourceCommit':git('rev-parse','HEAD').strip(),
+          'sourceCommitTitle':git('log','-1','--format=%s').strip(),
+          'sourceDocumentSha256':hashlib.sha256((root/'docs/学习手册正文.md').read_bytes()).hexdigest(),
+          'sourceFiles':len(paths),'sourceLines':total,
+          'note':'文档生成时间不是Unity验收运行时间；验证结果来自所附报告，文档源可能含本次尚未提交的编辑。'}
+appendix+='\n\n# 附录G：版本、统计与复习完成标准\n\n```json\n'+json.dumps(manifest,ensure_ascii=False,indent=2)+'\n```\n'
+appendix+='\n学习完成标准：能解释购票与退款不变量；能演示检查点恢复；能区分可选支线与环境敌人；能说清自动验收覆盖和未覆盖的路径。源码索引数量自动生成，不等于个人手写工作量。\n'
+(out/'版本信息.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
 full=body+'\n\n'+appendix+'\n'
+# CommonMark requires a boundary after punctuation-ending bold labels in Chinese prose.
+full=re.sub(r'\*\*([^*\n]+)\*\*(?=\S)',r'**\1** ',full)
 mdname='MedusaHorror_Unity客户端开发学习与面试手册.md'
 (out/mdname).write_text(full,encoding='utf-8')
 md=MarkdownIt('commonmark',{'html':False}).enable('table')
@@ -75,11 +110,15 @@ rendered=re.sub(r'<h([1-3])>(.*?)</h\1>',heading,rendered)
 toc=''.join(f'<a class="level{l}" href="#{slug}">{html.escape(title)}</a>' for l,title,slug in headings)
 css='''*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#23313f;font-family:"Microsoft YaHei","Segoe UI",sans-serif;line-height:1.85}nav{position:fixed;left:0;top:0;bottom:0;width:290px;overflow:auto;background:#132737;color:#dce6ee;padding:24px 18px}nav a{display:block;color:inherit;text-decoration:none;font-size:13px;padding:4px 0}nav a:hover{color:#7ee1c9}nav .level2{padding-left:12px}nav .level3{padding-left:24px;color:#b3c6d6}main{max-width:1120px;margin-left:310px;padding:42px 48px 100px;background:white}h1,h2,h3{line-height:1.45;color:#123e53;scroll-margin-top:20px}h1{font-size:30px;border-bottom:3px solid #25a48f;padding-bottom:14px;margin-top:46px}h2{font-size:24px;margin-top:34px}h3{font-size:19px}p,li{font-size:16px}a{color:#087b87}blockquote{margin:20px 0;border-left:4px solid #25a48f;background:#edf8f5;padding:12px 20px}table{border-collapse:collapse;width:100%;font-size:13px;margin:22px 0;overflow-wrap:anywhere}th,td{border:1px solid #cbd8df;padding:9px 12px;text-align:left;vertical-align:top}th{background:#e6f1f3}tr:nth-child(even){background:#f6f9fa}code{background:#eef2f5;padding:2px 5px;border-radius:4px}pre{background:#132737;color:#dfefed;padding:18px;overflow:auto;white-space:pre-wrap}pre code{background:none;padding:0}img{max-width:100%;border:1px solid #cad6dd}footer{color:#667;font-size:13px;margin-top:50px}@media(max-width:900px){nav{position:static;width:auto;max-height:330px}main{margin:0;padding:24px}}@media print{nav{display:none}main{margin:0;padding:0;max-width:none}h1{break-before:page}h1:first-child{break-before:auto}a{color:inherit}pre,table{font-size:10px}p,li{font-size:11px}tr{break-inside:avoid}}'''
 css+='table th:last-child,table td:last-child{min-width:64px;white-space:normal}table code{overflow-wrap:anywhere} @page{size:A4;margin:15mm}'
+css+='@media print{body{background:white}h1,h2,h3{break-after:avoid;page-break-after:avoid}img{break-inside:avoid}footer{background:white}}'
 document=f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MedusaHorror Unity学习与面试手册</title><style>{css}</style></head><body><nav><h2 style="color:white">学习导航</h2>{toc}</nav><main>{rendered}<footer>生成依据：项目源码、Git历史及实测报告。检索源码请使用编辑器或Ctrl+F；打印可在浏览器选择另存为PDF。</footer></main></body></html>'
 (out/'MedusaHorror_Unity客户端开发学习与面试手册.html').write_text(document,encoding='utf-8')
 for name in ['probe-v1.png','probe-v2.png','hospital-panel.png']:
     if (work/name).exists():shutil.copy2(work/name,out/'验收证据'/name)
-readme='''先打开 MedusaHorror_Unity客户端开发学习与面试手册.html，左侧目录可跳转；Markdown为可编辑版本。
+readme='''更新日期：2026-12-02。先打开 MedusaHorror_Unity客户端开发学习与面试手册.html，左侧目录可跳转；Markdown为可编辑版本，PDF方便离线阅读。
+本次新增第29—32章：列车收费与恢复、W4自由探索与可选支线、真实问题复盘、学习练习与面试讲解。
+所有列车线路单程200信用点，返回堡垒也收费。W4支线不限制探索和撤离。
+W3最新运行验收42项、W4最新55项通过；证据放在验收证据/W3Experience和W4Experience。
 先读01、05、13、19—21章，再阅读全篇与源码索引。不要只背结论，每章至少复现一个练习。
 验收证据保存了资源更新报告。旧客户端V1到V2是资源更新，不是C#代码热更新。
 项目仍有原型边界；面试时按自己真正理解、操作过的范围讲述，诚实说明AI辅助。

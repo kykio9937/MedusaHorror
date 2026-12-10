@@ -55,7 +55,7 @@ namespace MedusaHorror.Core
             }
             if (Instance == null) Boot();
 
-            string target = sceneName;
+            string target = CampaignRoute.ResolveScene(sceneName);
             if (string.IsNullOrEmpty(target) || !Application.CanStreamedLevelBeLoaded(target))
             {
                 Debug.LogWarning("[SceneLoader] 场景不可加载: " + target + "，回退主菜单");

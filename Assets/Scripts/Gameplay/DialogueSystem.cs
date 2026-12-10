@@ -113,7 +113,12 @@ namespace MedusaHorror.Gameplay
             bool advance = false;
             if (Time.time - _lastAdvanceTime > 0.12f)
             {
+#if ENABLE_INPUT_SYSTEM
+                var kb=UnityEngine.InputSystem.Keyboard.current;var mouse=UnityEngine.InputSystem.Mouse.current;
+                advance=(kb!=null&&(kb.eKey.wasPressedThisFrame||kb.spaceKey.wasPressedThisFrame))||(mouse!=null&&mouse.leftButton.wasPressedThisFrame);
+#else
                 advance = Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0);
+#endif
                 if (advance) _lastAdvanceTime = Time.time;
             }
             if (!advance) return;

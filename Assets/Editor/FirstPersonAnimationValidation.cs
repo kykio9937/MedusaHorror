@@ -20,7 +20,8 @@ namespace MedusaHorror.EditorTools
         static double _since;
         static Vector3 _wind;
         static TrainingDummy _dummy;
-        static readonly float[] Phases={.20f,.42f,.65f,.95f};
+        // 前两个采样必须跨过蓄力段，避免比较两个起手姿势误判出刀幅度。
+        static readonly float[] Phases={.20f,.65f,.85f,.99f};
         static FirstPersonAnimationValidation()
         {
             EditorApplication.update+=Tick;EditorApplication.playModeStateChanged+=State;
