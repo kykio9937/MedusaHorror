@@ -13,13 +13,13 @@ namespace MedusaHorror.Core
         /// <summary>移速倍率（1.0 = 原速，任务加成上限 +50%，等级加成额外叠加）。</summary>
         public static float SpeedMultiplier
         {
-            get { return 1f + Mathf.Clamp(SaveSystem.Data.speedBonus, 0f, 0.5f) + Progression.LevelSpeedBonus; }
+            get { return (1f + Mathf.Clamp(SaveSystem.Data.speedBonus, 0f, 0.5f) + Progression.LevelSpeedBonus)*(SaveSystem.Data.wanderer?.9f:1f); }
         }
 
         /// <summary>攻击倍率（1.0 = 原伤害，任务加成上限 +80%，等级加成额外叠加）。</summary>
         public static float DamageMultiplier
         {
-            get { return 1f + Mathf.Clamp(SaveSystem.Data.damageBonus, 0f, 0.8f) + Progression.LevelDamageBonus; }
+            get { return (1f + Mathf.Clamp(SaveSystem.Data.damageBonus, 0f, 0.8f) + Progression.LevelDamageBonus)*(SaveSystem.Data.wanderer?.85f:1f); }
         }
 
         /// <summary>石化抗性（任务 + 等级，上限 75%）。</summary>

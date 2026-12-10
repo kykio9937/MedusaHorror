@@ -67,11 +67,6 @@ namespace MedusaHorror.Gameplay
                 shopName = string.IsNullOrEmpty(shopName) ? "义体门诊" : shopName;
                 _goods.Add(new Goods
                 {
-                    id = "c_jump", name = "神经反射插件", desc = "解锁空中二段跳", price = 900,
-                    buy = () => { SaveSystem.Data.doubleJump = true; }
-                });
-                _goods.Add(new Goods
-                {
                     id = "c_skin", name = "石英表皮", desc = "石化抗性 +10%", price = 500,
                     buy = () => PlayerStats.AddPetrifyResist(0.1f)
                 });

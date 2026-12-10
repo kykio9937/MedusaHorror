@@ -175,6 +175,7 @@ namespace MedusaHorror.Core
         public void Fail(string title, string subtitle)
         {
             if (State == RunState.Failed) return;
+            DeathRecovery.RememberDeath();
             SetExtraButtons(false);
             State = RunState.Failed;
             Panel = "Failed";
@@ -183,8 +184,8 @@ namespace MedusaHorror.Core
 
             titleText.text = string.IsNullOrEmpty(title) ? "你被石化了" : title;
             subText.text = BuildFailStats(subtitle);
-            hintText.text = "选择读取检查点、重新开始本关或返回主菜单";
-            ConfigureButtons("读取存档", LoadCheckpoint, "重新开始本关", Restart);
+            hintText.text = "据点复活会把背包留在死亡地点，可返回取回；读取存档恢复到检查点";
+            ConfigureButtons("据点复活 · 掉落背包", Respawn, "读取存档", LoadCheckpoint);
             ConfigureThird("返回主菜单", ToMenu, true);
 
             FreezePlayer();
@@ -388,6 +389,11 @@ namespace MedusaHorror.Core
             Debug.Log("[GameFlow] 重新开始：" + scene.name);
             SceneLoader.Load(scene.name, "重新开始 · " + scene.name);
         }
+        public void Respawn()
+        {
+            Time.timeScale=1;State=RunState.Running;Panel="";panelTimer=-1;
+            if(group!=null){group.alpha=0;group.blocksRaycasts=false;group.interactable=false;}SetPlayerActive(true);DeathRecovery.Respawn();
+        }
 
         public void ToMenu()
         {
@@ -536,7 +542,7 @@ namespace MedusaHorror.Core
             var kb = GetKeyboard();
             if (kb == null) return false;
             if (State == RunState.Won && kb[advanceKey].wasPressedThisFrame) { ContinueRun(); return true; }
-            if (kb[restartKey].wasPressedThisFrame) { Restart(); return true; }
+            if (kb[restartKey].wasPressedThisFrame) { if(State==RunState.Failed)Respawn();else Restart(); return true; }
             if (State == RunState.Failed && quitKey != Key.None && kb[quitKey].wasPressedThisFrame) { QuitGame(); return true; }
             if ((State == RunState.Won || State == RunState.Failed) && kb[menuKey].wasPressedThisFrame) { ToMenu(); return true; }
             return false;

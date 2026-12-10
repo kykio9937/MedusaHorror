@@ -92,7 +92,10 @@ namespace MedusaHorror.UI
             _sb.Length = 0;
             _sb.AppendLine("任务追踪  ·  I 查看任务");
             if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="W2_Stronghold")
-                _sb.AppendLine(!SaveSystem.Data.captainBriefingDone?"主线 · 前往城堡门口与队长交谈":!SaveSystem.Data.firstWildPatrolDone?"主线 · 向队长接取旧村巡防，查看广场后返回":!SaveSystem.Data.firstWildPatrolClaimed?"主线 · 向队长交付巡防报告":"主线 · 在荒原成长，20级开放交通门");
+            {
+                int outcome=SaveSystem.Data.fortressOutcome;
+                _sb.AppendLine(outcome==1?"紧急 · 击退三波怪物，保护堡垒护罩":outcome==2?"主线 · 守城成功，中央交通门已开放":outcome==3?"紧急 · 村庄回收三种组件，重建传送门":outcome==4?"主线 · 从村庄重建传送门前往中转站":!SaveSystem.Data.captainBriefingDone?"主线 · 前往城堡门口与队长交谈":!SaveSystem.Data.firstWildPatrolDone?"主线 · 向队长接取旧村巡防，查看广场后返回":!SaveSystem.Data.firstWildPatrolClaimed?"主线 · 向队长交付巡防报告":"主线 · 15级防卫堡垒，20级开放交通门");
+            }
 
             var quests = SaveSystem.Data.quests;
             int shown = 0;

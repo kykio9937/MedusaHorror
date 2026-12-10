@@ -49,6 +49,7 @@ namespace MedusaHorror.UI
             if (key == KeyCode.B) return keyboard.bKey.wasPressedThisFrame;
             if (key == KeyCode.M) return keyboard.mKey.wasPressedThisFrame;
             if (key == KeyCode.I) return keyboard.iKey.wasPressedThisFrame;
+            if (key == KeyCode.J) return keyboard.jKey.wasPressedThisFrame;
             if (key == KeyCode.E) return keyboard.eKey.wasPressedThisFrame;
             if (key >= KeyCode.Alpha1 && key <= KeyCode.Alpha9)
                 return keyboard[(Key)((int)Key.Digit1 + (int)key - (int)KeyCode.Alpha1)].wasPressedThisFrame;

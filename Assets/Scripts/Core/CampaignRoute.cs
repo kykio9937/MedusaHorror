@@ -23,8 +23,10 @@ namespace MedusaHorror.Core
                 reason="返回堡垒需要购买200信用点车票，请前往列车入口。";
             if((source=="W4_NeonStreet"||source=="W5_AlienGate")&&target!=Station&&target!=source&&target!="MainMenu")
                 reason="请先返回列车中转站，再购票前往其他地区。";
-            if (target == Station && Progression.Level < StationLevel)
+            if (target == Station && Progression.Level < StationLevel&&!FortressSiege.TransitUnlocked)
                 reason = "交通门需要达到 20 级 · 当前 " + Progression.Level + " 级";
+            if (target == Station && SaveSystem.Data.fortressOutcome == 3)
+                reason = "堡垒交通装置已经毁坏，请在村庄收集组件并重建传送门。";
             if ((target == "W4_NeonStreet" || target == "W5_AlienGate") && source != Station && source != "MainMenu" && source != target)
                 reason = "远行需要从列车中转站选择目的地。";
             if (target == Trial && source != City && source != "MainMenu" && source != Trial)
@@ -38,6 +40,7 @@ namespace MedusaHorror.Core
         {
             PreviousScene = source;
             ReturnFromTrial = source == Trial && target == City;
+            if(ReturnFromTrial)Inventory.RemoveCompletedTasks(id=>id.StartsWith("hospital_clue_")||id=="key_锈蚀钥匙");
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() { PreviousScene = null; ReturnFromTrial = false; }

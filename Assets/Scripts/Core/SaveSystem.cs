@@ -46,6 +46,13 @@ namespace MedusaHorror.Core
     /// 存档数据。JsonUtility 不支持字典，关卡记录用 List。
     /// </summary>
     [Serializable]
+    public class DroppedBackpack
+    {
+        public string id,scene;
+        public Vector3 position;
+        public List<ItemStack> items=new List<ItemStack>();
+    }
+    [Serializable]
     public class SaveData
     {
         public int version = 3;
@@ -56,6 +63,16 @@ namespace MedusaHorror.Core
         public float mouseSensitivity = 1f;
         public bool fullscreen = true;
         public string lastScene = "";
+        [Header("生存与堡垒攻城")]
+        public int survivalVersion;
+        public float health=100,hunger=100,thirst=100;
+        public int fortressOutcome; // 0未触发、1战斗中、2守住、3失守、4重建传送门
+        public int fortressWave;
+        public float fortressShield=3600;
+        public bool fortressRewardClaimed;
+        public bool wanderer;
+        public int rebuildSalvageMask;
+        public List<DroppedBackpack> droppedBackpacks=new List<DroppedBackpack>();
 
         [Header("存档元信息")]
         public long savedAtTicks = 0;
@@ -297,6 +314,9 @@ namespace MedusaHorror.Core
 
         static void Normalize(SaveData d)
         {
+            if(d.droppedBackpacks==null)d.droppedBackpacks=new List<DroppedBackpack>();
+            if(d.survivalVersion==0){d.survivalVersion=1;d.health=d.hunger=d.thirst=100;d.fortressShield=3600;}
+            d.health=Mathf.Clamp(d.health,0,100);d.hunger=Mathf.Clamp(d.hunger,0,100);d.thirst=Mathf.Clamp(d.thirst,0,100);
             d.lastScene=CampaignRoute.ResolveScene(d.lastScene);
             if(d.hospitalJournal==null)d.hospitalJournal=new List<string>();
             if (d.levels == null) d.levels = new List<LevelRecord>();

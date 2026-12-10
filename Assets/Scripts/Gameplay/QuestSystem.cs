@@ -163,9 +163,12 @@ namespace MedusaHorror.Gameplay
             var s = State(id);
             if (d == null || !s.accepted || s.claimed) return false;
             if (s.progress < d.need) return false;
+            if(d.kind==QuestKind.Collect&&!string.IsNullOrEmpty(d.targetTag)&&Inventory.Count(d.targetTag)<d.need){LootToast.Show("任务物品不在背包中，请先取回遗失物品。");return false;}
 
             s.claimed = true;
             s.completed = true;
+
+            if(d.kind==QuestKind.Collect&&!string.IsNullOrEmpty(d.targetTag))Inventory.Remove(d.targetTag,d.need);
 
             Wallet.Add(d.rewardCoins);
             Progression.AddXp(Mathf.Max(0, d.rewardXp));

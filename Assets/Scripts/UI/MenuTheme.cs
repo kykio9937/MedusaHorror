@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace MedusaHorror.UI
 {
-    /// <summary>主菜单、暂停和死亡共用现有Suriyun面板及按钮素材。</summary>
+    /// <summary>主菜单、暂停、死亡及交互面板通过 UiAtlas 共用素材皮肤。</summary>
     public static class MenuTheme
     {
         public static void Apply(RectTransform root)

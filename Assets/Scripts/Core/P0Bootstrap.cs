@@ -38,6 +38,8 @@ namespace MedusaHorror.Core
             CampaignRoute.Apply(scene);
             var controlledPlayer=Object.FindObjectOfType<ThirdPersonController>();
             if(controlledPlayer!=null&&controlledPlayer.GetComponent<PlayerInteractor>()==null)controlledPlayer.gameObject.AddComponent<PlayerInteractor>();
+            if(controlledPlayer!=null&&controlledPlayer.GetComponent<PlayerSurvival>()==null)controlledPlayer.gameObject.AddComponent<PlayerSurvival>();
+            if(controlledPlayer!=null){DeathRecovery.SetEntry(controlledPlayer.transform.position);DeathRecovery.SpawnBags();}
             SceneGuidance.Enter(scene);
             // P0-1 UI 中文字体
             int fixedText = CjkFont.Apply();
@@ -102,6 +104,7 @@ namespace MedusaHorror.Core
             if (scene.name == CampaignRoute.City)
                 new GameObject("StrongholdArrival").AddComponent<StrongholdArrival>();
             if(scene.name==CampaignRoute.City)new GameObject("TrainingEntranceGuide").AddComponent<TrainingEntranceGuide>();
+            if(scene.name==CampaignRoute.City&&Object.FindObjectOfType<FortressSiege>()==null)new GameObject("FortressSiege").AddComponent<FortressSiege>();
             if (scene.name == CampaignRoute.City) new GameObject("WildPatrolDirector").AddComponent<WildPatrolDirector>();
             PortalCompass.Ensure();
 
@@ -131,16 +134,11 @@ namespace MedusaHorror.Core
             if (pcSkin != null && pcSkin.GetComponent<MedusaHorror.Gameplay.MountSystem>() == null)
                 pcSkin.gameObject.AddComponent<MedusaHorror.Gameplay.MountSystem>();
 
-            // 主动技能：F 裂空斩（10 级）/ V 石化震荡（12 级），HUD 右下角常驻
-            if (pcSkin != null && pcSkin.GetComponent<MedusaHorror.Gameplay.ActiveSkill>() == null)
-                pcSkin.gameObject.AddComponent<MedusaHorror.Gameplay.ActiveSkill>();
-            var skillHud = MedusaHorror.UI.SkillHud.Ensure();
-            skillHud.SetShown(!inMenu);
 
             // NPC 对话系统：常驻，按需弹出底部对话框
             MedusaHorror.Gameplay.DialogueSystem.Ensure();
 
-            // 成就系统：常驻轮询解锁条件，Tab 打开成就列表
+            // 成就系统：J 独立打开。
             MedusaHorror.Gameplay.AchievementSystem.Ensure();
 
             // 等级 / 经验：老存档按等级补齐解锁，HUD 常驻左下角

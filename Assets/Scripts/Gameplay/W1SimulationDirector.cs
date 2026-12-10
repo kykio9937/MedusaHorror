@@ -58,6 +58,7 @@ namespace MedusaHorror.Gameplay
             }
             if(routeReady&&_stage<2)
             {
+                Inventory.RemoveCompletedTasks(id=>id.StartsWith("hospital_clue_"));
                 _stage=2;
                 _cluesAnnounced=true;
                 ObjectiveHud.Ensure().Show("北侧通道已打开 · 沿楼梯前往二楼",0,0);

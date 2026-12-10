@@ -37,7 +37,6 @@ namespace MedusaHorror.UI
             { "w_ed1",    new[] { "刃口强化 I",   "近战/射击伤害 +10%" } },
             { "w_ed2",    new[] { "刃口强化 II",  "近战/射击伤害 再 +10%" } },
             { "w_grip",   new[] { "轻量化握柄",   "移动速度 +8%" } },
-            { "c_jump",   new[] { "神经反射插件", "解锁空中二段跳" } },
             { "c_skin",   new[] { "石英表皮",     "石化抗性 +10%" } },
             { "c_muscle", new[] { "肌纤维强化",   "移动速度 +8%" } },
         };
@@ -61,6 +60,7 @@ namespace MedusaHorror.UI
         RectTransform _bodyViewport;
         ScrollRect _bodyScroll;
         Text _summary;
+        RectTransform _survivalPanel;Image[] _survivalFills;Text[] _survivalLabels;float _refreshClock;
         int _displayedPage = -1;
         const int SlotCount = 9;
         int _bagPage;
@@ -144,6 +144,7 @@ namespace MedusaHorror.UI
                 return;
             }
             if (!_open) return;
+            _refreshClock+=Time.unscaledDeltaTime;if(_refreshClock>.25f){_refreshClock=0;Refresh();}
 
             if (KeyDown(KeyCode.Escape)) { Close(); return; }
 
@@ -278,6 +279,13 @@ namespace MedusaHorror.UI
             }
 
             var it = list[index];
+            if (PlayerSurvival.IsSupply(it.id))
+            {
+                bool used = PlayerSurvival.Use(it.id);
+                if (used) LootToast.Show("已使用「" + it.name + "」");
+                Refresh();
+                return used;
+            }
             if (it.id == "quartz")
             {
                 var pz = FindObjectOfType<PlayerPetrify>();
@@ -316,12 +324,13 @@ namespace MedusaHorror.UI
             }
 
             bool bag = _page == 2;
+            RefreshSurvival();if(_survivalPanel!=null)_survivalPanel.gameObject.SetActive(_page==0);
             if (_bagGrid != null) _bagGrid.gameObject.SetActive(bag);
             if (_bagControls != null) _bagControls.SetActive(bag);
             if (_bodyViewport != null)
             {
                 _bodyViewport.anchorMin = bag ? new Vector2(0.58f, 0.28f) : new Vector2(0.07f, 0.18f);
-                _bodyViewport.anchorMax = new Vector2(0.94f, 0.73f);
+                _bodyViewport.anchorMax = new Vector2(0.94f, _page==0?.52f:.73f);
                 _bodyViewport.offsetMin = _bodyViewport.offsetMax = Vector2.zero;
             }
             if (bag) FillBagGrid();
@@ -352,7 +361,7 @@ namespace MedusaHorror.UI
             _previousBag.interactable = _bagPage > 0;
             _nextBag.interactable = _bagPage + 1 < pages;
             var selected = _bagSel >= 0 ? list[_bagSel] : null;
-            _useButton.interactable = selected != null && selected.id == "quartz";
+            _useButton.interactable = selected != null && (selected.id == "quartz"||PlayerSurvival.IsSupply(selected.id));
             _dropButton.interactable = selected != null && selected.kind != "任务" && selected.kind != "钥匙";
             _dropLabel.text = selected != null && selected.id == _dropConfirmation ? "确认丢弃 ×1" : "丢弃 ×1";
             for (int f = 0; f < _filterImages.Length; f++)
@@ -426,14 +435,13 @@ namespace MedusaHorror.UI
             sb.AppendLine("累计击杀      " + SaveSystem.Data.killCount);
             sb.AppendLine();
 
-            int spd = Mathf.RoundToInt(Mathf.Clamp(d.speedBonus, 0f, 0.5f) * 100f);
-            int dmg = Mathf.RoundToInt(Mathf.Clamp(d.damageBonus, 0f, 0.8f) * 100f);
-            int res = Mathf.RoundToInt(Mathf.Clamp(d.petrifyResist, 0f, 0.6f) * 100f);
+            int spd = Mathf.RoundToInt((PlayerStats.SpeedMultiplier-1)*100f);
+            int dmg = Mathf.RoundToInt((PlayerStats.DamageMultiplier-1)*100f);
+            int res = Mathf.RoundToInt(PlayerStats.PetrifyResist*100f);
 
-            sb.AppendLine("移动速度      +" + spd + "%   （上限 +50%）");
-            sb.AppendLine("近战/射击伤害  +" + dmg + "%   （上限 +80%）");
-            sb.AppendLine("石化抗性      " + res + "%   （上限 60%）");
-            sb.AppendLine("空中二段跳    " + (d.doubleJump ? "已解锁" : "未解锁"));
+            sb.AppendLine("移动速度      " + spd.ToString("+0;-0;0") + "%   （含成长、装备与身份）");
+            sb.AppendLine("近战/射击伤害  " + dmg.ToString("+0;-0;0") + "%   （含成长、装备与身份）");
+            sb.AppendLine("石化抗性      " + res + "%");
             sb.AppendLine();
             sb.AppendLine("信用点        " + Wallet.Coins);
             sb.AppendLine("已通关关卡    " + SaveSystem.ClearedCount + " / 5");
@@ -444,19 +452,7 @@ namespace MedusaHorror.UI
             sb.AppendLine("已购强化/义体 " + d.shopPurchases.Count + " 件");
             sb.AppendLine("村庄折扣      " + (d.villageDiscount > 0f ? "8.5 折" : "未解锁"));
             sb.AppendLine();
-            sb.AppendLine("已解锁能力");
-            if (d.unlockedSkills == null || d.unlockedSkills.Count == 0)
-            {
-                sb.AppendLine("  还没有。打怪升级会陆续解锁。");
-            }
-            else
-            {
-                for (int i = 0; i < d.unlockedSkills.Count; i++)
-                {
-                    string id = d.unlockedSkills[i];
-                    sb.AppendLine("  · " + Progression.UnlockName(id) + "　—　" + Progression.UnlockDesc(id));
-                }
-            }
+            sb.AppendLine("状态          "+(d.wanderer?"流浪者 · 生命上限85、攻击-15%、移速-10%":"堡垒居民"));
             return sb.ToString();
         }
 
@@ -517,8 +513,7 @@ namespace MedusaHorror.UI
             sb.AppendLine("—— 加成合计 ——");
             sb.AppendLine("  伤害 +" + Mathf.RoundToInt(Mathf.Clamp(SaveSystem.Data.damageBonus, 0f, 0.8f) * 100f) + "%"
                         + " · 移速 +" + Mathf.RoundToInt(Mathf.Clamp(SaveSystem.Data.speedBonus, 0f, 0.5f) * 100f) + "%"
-                        + " · 石化抗性 " + Mathf.RoundToInt(Mathf.Clamp(SaveSystem.Data.petrifyResist, 0f, 0.6f) * 100f) + "%"
-                        + " · 二段跳 " + (SaveSystem.Data.doubleJump ? "已解锁" : "未解锁"));
+                        + " · 石化抗性 " + Mathf.RoundToInt(Mathf.Clamp(SaveSystem.Data.petrifyResist, 0f, 0.6f) * 100f) + "%");
             return sb.ToString();
         }
 
@@ -578,7 +573,7 @@ namespace MedusaHorror.UI
             sb.AppendLine();
             sb.AppendLine("W A S D      移动");
             sb.AppendLine("Shift        奔跑");
-            sb.AppendLine("空格         跳跃（购买义体后可二段跳）");
+            sb.AppendLine("空格         跳跃");
             sb.AppendLine("鼠标         视角 / 转身");
             sb.AppendLine("T            切换视角（10级后在训练场解锁，医院固定第一人称）");
             sb.AppendLine("鼠标左键     攻击 / 射击");
@@ -587,6 +582,7 @@ namespace MedusaHorror.UI
             sb.AppendLine("1 / 2        切换武器");
             sb.AppendLine("E            交互（拾取、对话、传送门、商店、快速旅行）");
             sb.AppendLine("Tab          本面板（打开时角色停止操作）");
+            sb.AppendLine("J            独立成就面板");
             sb.AppendLine("Q / E        面板内切换页签");
             sb.AppendLine("F            背包内切换分类（消耗/材料/任务/钥匙/纪念）");
             sb.AppendLine("← / →        背包物品翻页");
@@ -634,6 +630,7 @@ namespace MedusaHorror.UI
             _summary=MakeText(shellRt,font,19,TextAnchor.MiddleRight,new Vector2(0.82f,0.91f),new Vector2(0.82f,0.91f),Vector2.zero,new Vector2(650,44),new Color(0.6f,0.77f,0.8f));_summary.rectTransform.pivot=new Vector2(1,0.5f);_summary.raycastTarget=false;
             var close=BagButton(shellRt,font,"关闭 ×",new Vector2(0.93f,0.91f),Vector2.zero,new Vector2(125,46));close.name="ClosePanel";close.onClick.AddListener(Close);
             BuildTabs(shellRt, font);
+            BuildSurvival(shellRt);
             BuildBagGrid(shellRt, font);
             BuildBagControls(shellRt, font);
             var viewport=new GameObject("ReadingArea",typeof(RectTransform),typeof(Image),typeof(RectMask2D),typeof(ScrollRect));
@@ -661,6 +658,22 @@ namespace MedusaHorror.UI
         }
 
         /// <summary>顶部四个页签按钮，用素材包的按钮图（选中/常态两态）。</summary>
+        void BuildSurvival(Transform parent)
+        {
+            _survivalPanel=new GameObject("SurvivalStatus",typeof(RectTransform)).GetComponent<RectTransform>();_survivalPanel.SetParent(parent,false);_survivalPanel.anchorMin=new Vector2(.07f,.56f);_survivalPanel.anchorMax=new Vector2(.94f,.73f);_survivalPanel.offsetMin=_survivalPanel.offsetMax=Vector2.zero;
+            _survivalFills=new Image[3];_survivalLabels=new Text[3];Color[] colors={new Color(.88f,.25f,.3f),new Color(.95f,.69f,.25f),new Color(.24f,.72f,.98f)};
+            for(int i=0;i<3;i++)
+            {
+                float y=1-i*.34f;var label=W2ChoicePanel.Label(_survivalPanel,"",Vector2.zero,new Vector2(420,34),22);label.rectTransform.anchorMin=label.rectTransform.anchorMax=new Vector2(0,y);label.rectTransform.pivot=new Vector2(0,1);_survivalLabels[i]=label;
+                var bg=new GameObject("StatusBar"+i,typeof(RectTransform),typeof(Image));bg.transform.SetParent(_survivalPanel,false);var rt=bg.GetComponent<RectTransform>();rt.anchorMin=new Vector2(.35f,y-.18f);rt.anchorMax=new Vector2(1,y-.03f);rt.offsetMin=rt.offsetMax=Vector2.zero;bg.GetComponent<Image>().color=new Color(.03f,.05f,.07f);bg.GetComponent<Image>().raycastTarget=false;
+                var go=new GameObject("Fill",typeof(RectTransform),typeof(Image));go.transform.SetParent(rt,false);var fr=go.GetComponent<RectTransform>();fr.anchorMin=Vector2.zero;fr.anchorMax=Vector2.one;fr.offsetMin=fr.offsetMax=Vector2.zero;var fill=go.GetComponent<Image>();fill.sprite=UiAtlas.ButtonOn;fill.type=Image.Type.Filled;fill.fillMethod=Image.FillMethod.Horizontal;fill.fillOrigin=0;fill.color=colors[i];fill.raycastTarget=false;_survivalFills[i]=fill;
+            }
+        }
+        void RefreshSurvival()
+        {
+            if(_survivalFills==null)return;var d=SaveSystem.Data;float max=d.wanderer?85:100;float[] values={d.health,d.hunger,d.thirst};string[] names={"生命","饱食","饮水"};
+            for(int i=0;i<3;i++){float cap=i==0?max:100;_survivalFills[i].fillAmount=values[i]/cap;_survivalLabels[i].text=names[i]+"   "+Mathf.CeilToInt(values[i])+" / "+cap;}
+        }
         void BuildTabs(Transform parent, Font font)
         {
             _tabImgs = new Image[PageNames.Length];

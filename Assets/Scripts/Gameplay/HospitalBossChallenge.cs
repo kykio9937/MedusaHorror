@@ -23,6 +23,7 @@ namespace MedusaHorror.Gameplay
                 if(Vector3.Distance(_player.position,_target)<3.4f)
                 {
                     var petrify=_player.GetComponent<PlayerPetrify>();if(petrify!=null)petrify.ApplyImpact(_boss.Health01<0.35f?25:18);
+                    _player.GetComponent<PlayerSurvival>()?.Damage(_boss.Health01<0.35f?20:14);
                 }
                 ClearWarning();_windup=-1;_next=Time.time+(_boss.Health01<0.5f?4:6);return;
             }

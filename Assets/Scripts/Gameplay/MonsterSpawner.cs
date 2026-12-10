@@ -62,7 +62,12 @@ namespace MedusaHorror.Gameplay
             var go = new GameObject("Monster_" + (string.IsNullOrEmpty(displayName) ? kind.ToString() : displayName));
             go.transform.position = position;
             go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-
+            if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name==CampaignRoute.Trial)
+            {
+                var visual=Resources.Load<GameObject>(kind==Monster.Kind.Spitter?"Siege/EvilMage":kind==Monster.Kind.Brute?"Siege/Golem":"Siege/Orc");
+                if(visual!=null)Instantiate(visual,go.transform,false);
+                var hitbox=go.AddComponent<CapsuleCollider>();hitbox.center=Vector3.up;hitbox.height=2;hitbox.radius=.45f;hitbox.isTrigger=true;
+            }
             var m = go.AddComponent<Monster>();
             m.kind = kind;
             if (!string.IsNullOrEmpty(displayName)) m.displayName = displayName;

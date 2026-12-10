@@ -289,6 +289,7 @@ namespace MedusaHorror.Gameplay
         /// <summary>二阶段范围石化：以 Boss 为圆心扩散一圈脉冲，命中玩家累积石化值。</summary>
         void CastPetrifyPulse()
         {
+            GetComponentInChildren<CreatureAnimation>()?.Attack();
             PulseCount++;
             Vector3 c = transform.position;
             SpawnPulseRing(c, pulseRadius);
@@ -304,6 +305,7 @@ namespace MedusaHorror.Gameplay
                     if (pet != null && !pet.dead)
                     {
                         pet.ApplyImpact(pulsePetrify);
+                        player.GetComponentInParent<PlayerSurvival>()?.Damage(pulsePetrify*.5f);
                         pet.lastRate = pulsePetrify;
                     }
                     var cs = FindObjectOfType<MedusaHorror.Player.CameraShake>();
@@ -372,6 +374,7 @@ namespace MedusaHorror.Gameplay
         {
             if (_deathRoutine != null) return;
             Current = State.Dead;
+            GetComponentInChildren<CreatureAnimation>()?.Die();
             if (_gaze != null) _gaze.enabled = false;
             if (_cc != null) _cc.enabled = false;
             if (alertFxRoot != null) alertFxRoot.SetActive(false);

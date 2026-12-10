@@ -14,6 +14,8 @@ def git(*args):
     return subprocess.check_output(['git','-c',f'safe.directory={root.as_posix()}',*args],cwd=root).decode('utf-8','replace')
 
 body=(root/'docs/学习手册正文.md').read_text(encoding='utf-8-sig')
+body+='\n\n'+(root/'docs/学习手册近期补充.md').read_text(encoding='utf-8-sig')
+body+='\n\n'+(root/'docs/面试Demo补齐清单.md').read_text(encoding='utf-8-sig')
 paths=sorted((root/'Assets/Scripts').rglob('*.cs'))+sorted((root/'Assets/Editor').glob('*.cs'))
 lines=['# 附录A：项目源码索引','', '以下是当前磁盘源码的自动索引，不表示每个脚本均已绑定到场景或全面测试。核心说明优先看正文；编辑器工具只用于开发。','', '| 文件 | 声明/用途线索 | 行数 |','| --- | --- | --- |']
 total=0
@@ -86,9 +88,16 @@ for folder,title,screens in [
 for name in ['W3列车中转站演示流程.md','W4自由探索与可选支线.md']:
     shutil.copy2(root/'docs'/name,out/'验收证据'/name)
 stamp=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(timespec='seconds')
+appendix+='\n\n# 附录H：堡垒、攻城、生存与复活的近期验收\n\n以下为已有运行报告，本次导出没有重新执行Unity测试。47项与24项覆盖不同版本，不视为当前版本71项完整回归。\n'
+for name in ['W2攻城运行验收.txt','状态与复活运行验收.txt','状态与复活构建结果.txt','W2无缝村庄道路与房门验收.md','W2写实核心堡垒接入与验收.md','W2攻城与生存系统.md','状态面板与死亡掉落.md','面试Demo补齐清单.md']:
+    source=root/'docs'/name
+    if source.exists():
+        shutil.copy2(source,out/'验收证据'/name)
+        appendix+='\n## '+name+'\n\n'+(source.read_text(encoding='utf-8-sig') if name.endswith('.txt') else '详见随附文件：['+name+'](验收证据/'+name+')')+'\n'
 manifest={'generatedAt':stamp,'sourceCommit':git('rev-parse','HEAD').strip(),
+          'workingTreeDirty':bool(git('status','--porcelain').strip()),
           'sourceCommitTitle':git('log','-1','--format=%s').strip(),
-          'sourceDocumentSha256':hashlib.sha256((root/'docs/学习手册正文.md').read_bytes()).hexdigest(),
+          'sourceDocumentSha256':hashlib.sha256(body.encode('utf-8')).hexdigest(),
           'sourceFiles':len(paths),'sourceLines':total,
           'note':'文档生成时间不是Unity验收运行时间；验证结果来自所附报告，文档源可能含本次尚未提交的编辑。'}
 appendix+='\n\n# 附录G：版本、统计与复习完成标准\n\n```json\n'+json.dumps(manifest,ensure_ascii=False,indent=2)+'\n```\n'
@@ -115,7 +124,9 @@ document=f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta n
 (out/'MedusaHorror_Unity客户端开发学习与面试手册.html').write_text(document,encoding='utf-8')
 for name in ['probe-v1.png','probe-v2.png','hospital-panel.png']:
     if (work/name).exists():shutil.copy2(work/name,out/'验收证据'/name)
-readme='''更新日期：2026-12-02。先打开 MedusaHorror_Unity客户端开发学习与面试手册.html，左侧目录可跳转；Markdown为可编辑版本，PDF方便离线阅读。
+readme='''更新日期：2026-12-11。先打开 MedusaHorror_Unity客户端开发学习与面试手册.html，左侧目录可跳转；Markdown为可编辑版本。
+新增第33—39章：写实堡垒、攻城、生存、死亡掉落复活、界面与技能移除、问题复盘、面试Demo详细清单。
+PDF只有在本次重新生成后才代表最新版本，旧PDF应存入历史版本，避免误读。
 本次新增第29—32章：列车收费与恢复、W4自由探索与可选支线、真实问题复盘、学习练习与面试讲解。
 所有列车线路单程200信用点，返回堡垒也收费。W4支线不限制探索和撤离。
 W3最新运行验收42项、W4最新55项通过；证据放在验收证据/W3Experience和W4Experience。

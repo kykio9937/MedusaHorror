@@ -79,7 +79,16 @@ namespace MedusaHorror.Core
         {
             foreach(var suffix in new[]{"",".bak",".tmp"}){var path=PathFor(slot)+suffix;if(File.Exists(path))File.Delete(path);}
         }
-        public static void RequestRestart(){_pending=null;_restart=true;}
+        public static void RequestRestart(){_pending=null;_restart=true;SaveSystem.Data.health=SaveSystem.Data.wanderer?85:100;SaveSystem.Data.hunger=100;SaveSystem.Data.thirst=100;}
+        public static void RespawnAt(Vector3 position)
+        {
+            string scene=SceneManager.GetActiveScene().name;var layout=UnityEngine.Object.FindObjectOfType<FortressLayout>();
+            _pending=new CheckpointRecord{scene=scene,label="据点复活",position=position,layoutRevision=layout!=null?layout.revision:0,data=JsonUtility.ToJson(SaveSystem.Data),
+                clues=UnityEngine.Object.FindObjectsOfType<W1ObjectivePickup>(true).Where(p=>!p.gameObject.activeSelf).Select(p=>p.label).ToArray(),exploration=HospitalExploration.Found.ToArray(),bossDefeated=ExitPortal.BossDefeated};
+            var player=UnityEngine.Object.FindObjectOfType<ThirdPersonController>();var loadout=player!=null?player.GetComponent<WeaponLoadout>():null;
+            if(loadout!=null){if(loadout.gun!=null){_pending.gunAmmo=loadout.gun.AmmoInMagazine;_pending.gunReserve=loadout.gun.ReserveAmmo;}if(loadout.rifle!=null){_pending.rifleAmmo=loadout.rifle.AmmoInMagazine;_pending.rifleReserve=loadout.rifle.ReserveAmmo;}}
+            SceneLoader.Load(scene,"返回据点 · 遗失背包保留在原地");
+        }
         public static void Attach()
         {
             var scene=SceneManager.GetActiveScene().name;

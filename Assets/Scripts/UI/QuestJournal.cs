@@ -37,6 +37,11 @@ namespace MedusaHorror.UI
             var sb=new StringBuilder("主线 · 苏醒之后\n");var d=SaveSystem.Data;
             if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="W1_Hospital")
             {body.text="探索记录 · 无名医院\n\n在病区寻找线索，掌握移动、搜索和战斗。留意门锁、楼梯与房间内的提示，找到离开的道路。\n\n医院内的具体目标会随探索更新。";return;}
+            if(d.fortressOutcome==1)sb.AppendLine("紧急防卫：登上城墙使用远程武器，或从城门出击。击退三波怪物与裂隙首领，保护护罩。");
+            else if(d.fortressOutcome==2)sb.AppendLine("堡垒守住了：队长已授予远行许可，中央交通门提前开放，可前往列车中转站。");
+            else if(d.fortressOutcome==3)sb.AppendLine("堡垒失守：在村庄药箱、北端终端与南端餐馆附近回收三种组件，再到村庄传送装配台重建撤离门。流浪者状态下请留意补给。");
+            else if(d.fortressOutcome==4)sb.AppendLine("新的旅程：村庄传送门已重建，前往装配台按 E，离开荒原抵达列车中转站。");
+            else if(d.level>=13)sb.AppendLine("防卫准备：15级将迎来怪物进攻。向补给商人购买食物、饮水与急救包，确认城墙登高梯与城门路线。");
             sb.AppendLine(!d.captainBriefingDone?"在堡垒正门左侧找到保安队长，按 E 听取说明。":!d.firstWildPatrolAccepted?"向队长接取旧村巡防委托。":!d.firstWildPatrolDone?"沿城门外连接马路步行到村庄广场，再返回。":!d.firstWildPatrolClaimed?"向队长交付巡防报告，领取奖励。":"继续探索与帮助居民，达到20级后在中央交通门前往列车中转站。");
             sb.AppendLine("\n支线委托");int count=0;
             foreach(var state in d.quests){if(!state.accepted)continue;var q=QuestSystem.Get(state.id);if(q==null)continue;count++;sb.AppendLine("\n"+(state.claimed?"[已交付] ":state.progress>=q.need?"[可交付] ":"[进行中] ")+q.title);sb.AppendLine(q.desc);sb.AppendLine("进度 "+Mathf.Min(state.progress,q.need)+"/"+q.need+" · 委托人 "+q.npcName+" · "+q.rewardCoins+"信用点 / "+q.rewardXp+"经验");}

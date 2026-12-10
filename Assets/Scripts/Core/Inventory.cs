@@ -63,6 +63,12 @@ namespace MedusaHorror.Core
                 return n;
             }
         }
+        public static void RemoveCompletedTasks(System.Predicate<string> match)
+        {
+            SaveSystem.Data.items.RemoveAll(i=>match(i.id));
+            foreach(var bag in SaveSystem.Data.droppedBackpacks)bag.items.RemoveAll(i=>match(i.id));
+            SaveSystem.Save();Notify();
+        }
 
         static void Notify()
         {

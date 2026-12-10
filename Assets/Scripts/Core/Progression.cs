@@ -27,15 +27,8 @@ namespace MedusaHorror.Core
         /// <summary>等级解锁表（按等级排序）。</summary>
         public static readonly Unlock[] Unlocks =
         {
-            new Unlock { level = 2,  id = "dash",       name = "疾行",       desc = "冲刺冷却缩短，移速 +3%" },
-            new Unlock { level = 3,  id = "gun_mag",    name = "弹匣扩容",   desc = "弹匣容量 +4 发" },
-            new Unlock { level = 4,  id = "combo",      name = "连击精通",   desc = "三段连击伤害 +15%" },
             new Unlock { level = 5,  id = "pulse",      name = "脉冲步枪",   desc = "解锁第三把武器：脉冲步枪" },
-            new Unlock { level = 6,  id = "skin2",      name = "石肤强化",   desc = "石化上限 +15" },
             new Unlock { level = 8,  id = "mount",      name = "赛博摩托",   desc = "解锁坐骑，移动速度 +20%" },
-            new Unlock { level = 10, id = "blade",      name = "裂空斩",     desc = "近战伤害 +12%" },
-            new Unlock { level = 12, id = "resist2",    name = "抗石膜",     desc = "石化抗性 +12%" },
-            new Unlock { level = 15, id = "vitality",   name = "强健体魄",   desc = "移速 +5%，石化上限 +10" },
             new Unlock { level = 20, id = "station_access", name = "远行许可", desc = "荒原堡垒交通门开放，可前往列车中转站" },
         };
 
@@ -107,6 +100,7 @@ namespace MedusaHorror.Core
 
         public static bool Has(string id)
         {
+            if(id!="pulse"&&id!="mount"&&id!="station_access")return false;
             var l = SaveSystem.Data.unlockedSkills;
             if (l == null) return false;
             for (int i = 0; i < l.Count; i++) if (l[i] == id) return true;
@@ -159,6 +153,7 @@ namespace MedusaHorror.Core
         {
             var d = SaveSystem.Data;
             if (d.unlockedSkills == null) d.unlockedSkills = new List<string>();
+            d.unlockedSkills.RemoveAll(id=>id!="pulse"&&id!="mount"&&id!="station_access");d.doubleJump=false;
             for (int i = 0; i < Unlocks.Length; i++)
             {
                 var u = Unlocks[i];

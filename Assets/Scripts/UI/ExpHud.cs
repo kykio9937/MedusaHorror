@@ -106,7 +106,7 @@ namespace MedusaHorror.UI
             var font = CjkFont.Get();
 
             _levelText = MakeText(go.transform, font, 30, TextAnchor.MiddleLeft,
-                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(36f, 132f), new Vector2(140f, 40f),
+                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(36f, 200f), new Vector2(140f, 40f),
                 new Color(1f, 0.86f, 0.4f));
 
             // 经验条底
@@ -116,7 +116,7 @@ namespace MedusaHorror.UI
             brt.anchorMin = new Vector2(0f, 0f);
             brt.anchorMax = new Vector2(0f, 0f);
             brt.pivot = new Vector2(0f, 0.5f);
-            brt.anchoredPosition = new Vector2(178f, 152f);
+            brt.anchoredPosition = new Vector2(178f, 220f);
             brt.sizeDelta = new Vector2(300f, 14f);
             var bgImg = barBg.AddComponent<Image>();
             bgImg.color = new Color(0.1f, 0.12f, 0.16f, 0.85f);
@@ -136,7 +136,7 @@ namespace MedusaHorror.UI
             _fill.fillAmount = 0f;
 
             _xpText = MakeText(go.transform, font, 20, TextAnchor.MiddleLeft,
-                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(178f, 132f), new Vector2(300f, 26f),
+                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(178f, 200f), new Vector2(300f, 26f),
                 new Color(0.72f, 0.80f, 0.9f));
 
             var flashGo = new GameObject("Flash", typeof(RectTransform));

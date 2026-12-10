@@ -17,7 +17,7 @@ namespace MedusaHorror.UI
         static Sprite _emo;
 
         /// <summary>浅蓝细线面板框（九宫格）。</summary>
-        public static Sprite Frame { get { if (_frame == null) _frame = Make("UI/frame", 20, 20, 20, 20); return _frame; } }
+        public static Sprite Frame { get { if (_frame == null) _frame = Make("UI/Shift/Panel", 12, 12, 12, 12) ?? Make("UI/frame", 20, 20, 20, 20); return _frame; } }
 
         /// <summary>六边形图标格底。</summary>
         public static Sprite Icon { get { if (_icon == null) _icon = Make("UI/icon", 0, 0, 0, 0); return _icon; } }

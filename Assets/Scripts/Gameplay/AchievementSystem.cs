@@ -27,7 +27,6 @@ namespace MedusaHorror.Gameplay
             new Def("level10",     "渐入佳境", "角色达到 10 级"),
             new Def("level20",     "老练猎人", "角色达到 20 级"),
             new Def("boss_slain",  "凝视终结", "击杀美杜莎"),
-            new Def("all_skills",  "全面武装", "解锁全部等级技能"),
             new Def("homeowner",   "安身之所", "在霓虹街区购置房屋"),
             new Def("rider",       "赛博骑士", "首次召唤并骑乘摩托"),
             new Def("rich",        "小有积蓄", "信用点持有量达到 5000"),
@@ -47,6 +46,8 @@ namespace MedusaHorror.Gameplay
 
         float _pollTimer;
         bool _panelOpen;
+        readonly InteractionPanelInput panelInput=new InteractionPanelInput();
+        public bool IsOpen=>_panelOpen;
         Canvas _panelCanvas;
         Text _panelBody;
         int _lastUnlockFrame = -1;
@@ -62,12 +63,14 @@ namespace MedusaHorror.Gameplay
 
         void OnDestroy()
         {
+            panelInput.Close();
             if (_inst == this) _inst = null;
         }
 
         void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Tab)) TogglePanel();
+            if (InteractionPanelInput.Pressed(KeyCode.J)&&(_panelOpen||!InputReader.blocked))TogglePanel();
+            if(_panelOpen&&InteractionPanelInput.Pressed(KeyCode.Escape))Close();
 
             _pollTimer -= Time.deltaTime;
             if (_pollTimer > 0f) return;
@@ -105,7 +108,6 @@ namespace MedusaHorror.Gameplay
             if (d.houses != null && d.houses.Count > 0) Unlock("homeowner");
             if (d.endingsSeen != null && d.endingsSeen.Count > 0) Unlock("explorer");
 
-            if (d.unlockedSkills != null && d.unlockedSkills.Count >= 9) Unlock("all_skills");
 
             var boss = FindObjectOfType<MedusaBoss>();
             if (boss != null && boss.IsDead) Unlock("boss_slain");
@@ -144,22 +146,21 @@ namespace MedusaHorror.Gameplay
 
         // ---------------- 成就面板（Tab） ----------------
 
-        void TogglePanel()
+        public void TogglePanel()
         {
             _panelOpen = !_panelOpen;
             if (_panelCanvas != null) _panelCanvas.gameObject.SetActive(_panelOpen);
             if (_panelOpen)
             {
                 RefreshPanel();
-                InputReader.blocked = true;
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
+                panelInput.Open();
             }
             else
             {
-                InputReader.blocked = false;
+                panelInput.Close();
             }
         }
+        public void Close(){if(_panelOpen)TogglePanel();}
 
         void RefreshPanel()
         {
@@ -186,6 +187,7 @@ namespace MedusaHorror.Gameplay
             var canvasGo = new GameObject("Canvas");
             canvasGo.transform.SetParent(transform, false);
             _panelCanvas = canvasGo.AddComponent<Canvas>();
+            canvasGo.AddComponent<GraphicRaycaster>();
             _panelCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _panelCanvas.sortingOrder = 110;
             var scaler = canvasGo.AddComponent<CanvasScaler>();
@@ -231,10 +233,12 @@ namespace MedusaHorror.Gameplay
             _panelBody.lineSpacing = 1.45f;
 
             _panelCanvas.gameObject.SetActive(false);
+            var close= W2ChoicePanel.Choice(prt,"关闭 · J / Esc",new Vector2(0,-270),new Vector2(300,45),Close);MenuTheme.Apply(prt);
         }
 
         public void SetShown(bool show)
         {
+            if(!show)Close();
             if (_panelCanvas != null) _panelCanvas.gameObject.SetActive(show && _panelOpen);
         }
     }

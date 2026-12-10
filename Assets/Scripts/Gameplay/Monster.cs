@@ -357,10 +357,12 @@ namespace MedusaHorror.Gameplay
                     if(!hit.transform.IsChildOf(transform)&&!hit.transform.IsChildOf(player))return;
             }
             _nextAttack = Time.time + attackInterval;
+            GetComponentInChildren<CreatureAnimation>()?.Attack();
             var pz = player.GetComponentInParent<PlayerPetrify>();
             if (pz != null && !pz.dead)
             {
                 pz.ApplyImpact(damage);
+                player.GetComponentInParent<PlayerSurvival>()?.Damage(damage*.65f);
                 var audio = AudioDirector.Instance;
                 if (audio != null) audio.PlayAt(SfxId.PetrifyLoop, transform.position, 0.35f, 1.1f);
                 if (kind == Kind.Spitter) SpawnBolt(player.position);
@@ -437,7 +439,9 @@ namespace MedusaHorror.Gameplay
             var audio = AudioDirector.Instance;
             if (audio != null) audio.PlayAt(SfxId.PetrifyBreak, transform.position, 0.7f, 0.9f);
 
-            Destroy(gameObject, 0.05f);
+            var creature=GetComponentInChildren<CreatureAnimation>();
+            if(creature!=null){creature.Die();if(_agent!=null&&_agent.isOnNavMesh)_agent.isStopped=true;foreach(var col in GetComponents<Collider>())col.enabled=false;}
+            Destroy(gameObject, creature!=null?2f:0.05f);
         }
 
         void SpawnDeathFx()

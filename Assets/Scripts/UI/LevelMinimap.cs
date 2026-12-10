@@ -186,7 +186,7 @@ namespace MedusaHorror.UI
             }
             float ppm=ViewSize/(_ortho*2);
             _arrow.anchoredPosition=new Vector2((_playerPos.x-_mapCenter.x)*ppm,(_playerPos.z-_mapCenter.z)*ppm);
-            _scanTimer-=Time.unscaledDeltaTime;if(_scanTimer<=0){_scanTimer=1.5f;ScanTargets();}
+            _scanTimer-=Time.unscaledDeltaTime;if(_scanTimer<=0){_scanTimer=.5f;ScanTargets();}
             UpdateIconPositions();
         }
         void ClearIcons(){foreach(var icon in _icons)if(icon.image!=null)Destroy(icon.image.gameObject);_icons.Clear();}
@@ -207,6 +207,8 @@ namespace MedusaHorror.UI
             foreach(var p in FindObjectsOfType<ShopPoint>())targets[p.transform]=Kind.Shop;
             foreach(var p in FindObjectsOfType<NpcQuestGiver>())targets[p.transform]=Kind.Mission;
             foreach(var p in FindObjectsOfType<GuardCaptain>())targets[p.transform]=Kind.Mission;
+            foreach(var p in FindObjectsOfType<DroppedBackpackPickup>())targets[p.transform]=Kind.Mission;
+            foreach(var p in FindObjectsOfType<SurvivalMerchant>())targets[p.transform]=Kind.Shop;
             foreach(var p in FindObjectsOfType<W2QuestSite>())if(QuestSystem.Accepted(p.questId)&&!QuestSystem.Claimed(p.questId))targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<W1ObjectivePickup>())if(p.CanInteract)targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<HospitalExploration>())targets[p.transform]=Kind.Item;
@@ -224,7 +226,9 @@ namespace MedusaHorror.UI
         }
         void AddIcon(Transform target,Kind kind)
         {
-            var rt=Rect(kind+"Icon",_iconRoot,new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero,new Vector2(kind==Kind.Enemy?9:13,kind==Kind.Enemy?9:13));
+            bool boss=target.GetComponent<MedusaBoss>()!=null||(target.GetComponent<SiegeEnemy>()!=null&&target.GetComponent<SiegeEnemy>().boss);
+            float size=kind==Kind.Enemy?(boss?18:12):13;
+            var rt=Rect(kind+"Icon",_iconRoot,new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero,new Vector2(size,size));
             Color color=kind==Kind.Enemy?new Color(1,0.25f,0.22f):kind==Kind.Shop?new Color(0.3f,0.7f,1):(kind==Kind.Item||kind==Kind.Mission)?new Color(1,0.8f,0.25f):new Color(0.3f,1,0.55f);
             var image=Image(rt,color);image.sprite=kind==Kind.Exit||kind==Kind.Train?TriSprite():DotSprite();
             _icons.Add(new MapIcon{target=target,image=image,kind=kind,monster=target.GetComponent<Monster>(),boss=target.GetComponent<MedusaBoss>()});
@@ -239,12 +243,12 @@ namespace MedusaHorror.UI
                 var pos=icon.target.position;var p=new Vector2((pos.x-_mapCenter.x)*ppm,(pos.z-_mapCenter.z)*ppm);
                 bool outside=Mathf.Abs(p.x)>half||Mathf.Abs(p.y)>half;
                 // 仅导航目标贴边，远处敌人与物品不挤在边框上。
-                bool navigation=icon.kind==Kind.Exit||icon.kind==Kind.Train||icon.kind==Kind.Mission;
+                bool navigation=icon.kind==Kind.Exit||icon.kind==Kind.Train||icon.kind==Kind.Mission||(icon.kind==Kind.Enemy&&Vector3.Distance(pos,_playerPos)<150);
                 if(outside&&!navigation){icon.image.enabled=false;continue;}
                 if(outside)p*=half/Mathf.Max(Mathf.Abs(p.x),Mathf.Abs(p.y));
                 icon.image.rectTransform.anchoredPosition=p;
                 icon.image.rectTransform.localRotation=navigation&&outside?Quaternion.Euler(0,0,-Mathf.Atan2(p.x,p.y)*Mathf.Rad2Deg):Quaternion.identity;
-                var color=icon.image.color;color.a=Mathf.Abs(pos.y-_playerPos.y)>3?0.3f:outside?0.6f:1;icon.image.color=color;
+                var color=icon.image.color;color.a=Mathf.Abs(pos.y-_playerPos.y)>3?0.5f:outside?0.8f:1;icon.image.color=color;
             }
         }
         public string IconReport()
