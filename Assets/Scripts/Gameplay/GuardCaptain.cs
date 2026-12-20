@@ -26,12 +26,13 @@ namespace MedusaHorror.Gameplay
         public bool CanInteract => !DialogueSystem.IsOpen && !SceneLoader.IsLoading;
         public static readonly string[] FirstBriefing =
         {
-            "醒了？别急着站起来。这里是荒原堡垒，我是保安队队长。你已经回来了。",
-            "你刚才经历的医院，并不在城外。那是我们留下的虚拟试炼，用来教你搜索物资、使用武器，也教你面对恐惧时怎样活下来。",
-            "你是在这里长大的孩子，但城墙不能护着你一辈子。荒原上的怪物会袭击村庄，我们希望你有一天能独立生存，也能保护身边的人。",
-            "现在先在堡垒里认认路。沿城门外的连接道路就能走到村庄，不用传送。记得回来补给，别逞强。",
+            "醒醒，孩子。先别拔掉手上的线。听见风声了吗？这里是荒原堡垒。我是保安队队长。",
+            "你刚才参加的是成年前的虚拟生存考核。医院是我们照着旧档案还原的。那段求救录音是真的，十七年前就送到了这里。",
+            "三短一长。那天守夜人听见这个信号，从医院救出了几个孩子。旧村至今还这么求救。你在墙里长大，今天起，也该学着守护墙外的人了。",
+            "还有件事。你在七号隔离舱见过的那种异变，巡逻队昨天在旧村外也发现了。出门时，多留意地上的痕迹。",
+            "现在先在堡垒里认认路。从北门旁的小门出去，沿路就能走到村庄，不用传送。记得回来补给，别逞强。",
             "想再练习，就去城内单独的试炼门。只有在那里才能重新进入那所医院；试炼结束会回到这里。",
-            "出生点与中央广场之间的蓝色训练门可以选择医院试炼或独立训练场。达到 10 级后，在训练场的教官训练台学习第三人称观察。剑支持两种视角，枪只在第一人称使用。",
+            "出生点与中央广场之间的蓝色训练门可以选择医院试炼或独立训练场。达到 10 级自动解锁枪械和双视角，按 T 切换。",
             "等你成长到15级，就要参加堡垒防卫。先在商人处备好口粮、净水和急救包。远程武器可在城墙射击，近战可从城门出击。怪物中还有能够腐蚀护罩的投射者。",
             "守住堡垒，我会提前授予远行许可；否则通常要20级才能通过中央交通门。若护罩失守，先撤回旧村，收集三种备用组件，重建通往列车中转站的传送装置。活下来，才有下一段路。"
         };
@@ -57,7 +58,7 @@ namespace MedusaHorror.Gameplay
             }
             if (SaveSystem.Data.firstWildPatrolDone && !SaveSystem.Data.firstWildPatrolClaimed)
             {
-                DialogueSystem.Ensure().Play("保安队队长", new[] { "去过旧村庄了？能平安回来就是第一步。", "这是巡防补给，拿好。荒原没有固定的安全路线；先照顾好自己，再去帮助别人。" }, () =>
+                DialogueSystem.Ensure().Play("保安队队长", new[] { "你也听到了？村里说那盏求援灯早就断电了。可每回它响，城外的怪物就往村里靠。", "这是巡防补给，拿好。荒原没有固定的安全路线；先照顾好自己，再去帮助别人。" }, () =>
                 {
                     if (SaveSystem.Data.firstWildPatrolClaimed) return;
                     SaveSystem.Data.firstWildPatrolClaimed = true; Wallet.Add(100); Progression.AddXp(120); SaveSystem.Save();
@@ -66,8 +67,8 @@ namespace MedusaHorror.Gameplay
             }
             DialogueSystem.Ensure().Play("保安队队长", new[]
             {
-                "城内可以休整，西门外是野外探索区。先去旧村庄查看情况，再平安回来向我报告。",
-                Progression.Level < 20 ? "交通门还需要 " + (20 - Progression.Level) + " 级。巡防、完成当地委托和对付怪物都能帮助你成长。" : "你已经达到 20 级，东侧交通门已开放。列车票价会在上车前显示，确认目的地再出发。"
+                "北门内的值班台有巡检委托，旁边的小门随时能通行。先去旧村庄查看情况，再平安回来向我报告。",
+                Progression.Level < 20 ? "交通门还需要 " + (20 - Progression.Level) + " 级。巡防、完成当地委托和对付怪物都能帮助你成长。" : "你已经达到 20 级，中央交通门已开放。列车票价会在上车前显示，确认目的地再出发。"
             });
         }
         static void CompleteBriefing()
@@ -77,7 +78,7 @@ namespace MedusaHorror.Gameplay
         public static void ShowObjective()
         {
             var d = SaveSystem.Data;
-            string text = !d.captainBriefingDone ? "苏醒之后 · 与保安队队长交谈" : d.firstWildPatrolDone && !d.firstWildPatrolClaimed ? "首次巡防 · 返回主城向队长报告" : !d.firstWildPatrolDone ? "首次巡防 · 从西门探索旧村庄" : Progression.Level < 20 ? "荒原成长 · 探索与委托，20 级开放交通门" : "交通门已开放 · 可前往列车中转站";
+            string text = !d.captainBriefingDone ? "苏醒之后 · 与保安队队长交谈" : d.firstWildPatrolDone && !d.firstWildPatrolClaimed ? "首次巡防 · 返回主城向队长报告" : !d.firstWildPatrolDone ? "首次巡防 · 从北门小门出发，沿路前往旧村庄" : Progression.Level < 20 ? "荒原成长 · 探索与委托，20 级开放交通门" : "交通门已开放 · 可前往列车中转站";
             ObjectiveHud.Ensure().Show(text, 0, 0);
         }
     }

@@ -487,9 +487,9 @@ namespace MedusaHorror.UI
             int gunMag = gun != null ? gun.MagazineSize : BaseGunMag;
             int gunReserve = gun != null ? gun.ReserveAmmo : BaseGunReserve;
 
-            sb.AppendLine("远程 · 科幻枪械");
-            sb.AppendLine("  伤害 " + gunDmg.ToString("F0") + "  →  实际 " + Mathf.RoundToInt(gunDmg * dmgMul));
-            sb.AppendLine("  弹匣 " + gunMag + " · 备弹 " + gunReserve + " · 射程 " + gunRange.ToString("F0") + " m · 换弹 " + gunReload.ToString("F2") + " s");
+            if(Progression.Level>=10)sb.AppendLine("远程 · 科幻枪械");
+            if(Progression.Level>=10)sb.AppendLine("  伤害 " + gunDmg.ToString("F0") + "  →  实际 " + Mathf.RoundToInt(gunDmg * dmgMul));
+            if(Progression.Level>=10)sb.AppendLine("  弹匣 " + gunMag + " · 备弹 " + gunReserve + " · 射程 " + gunRange.ToString("F0") + " m · 换弹 " + gunReload.ToString("F2") + " s");
             sb.AppendLine();
 
             var owned = SaveSystem.Data.shopPurchases;
@@ -577,8 +577,8 @@ namespace MedusaHorror.UI
             sb.AppendLine("鼠标         视角 / 转身");
             sb.AppendLine("T            切换视角（10级后在训练场解锁，医院固定第一人称）");
             sb.AppendLine("鼠标左键     攻击 / 射击");
-            sb.AppendLine("鼠标右键     按住瞄准（持枪时）");
-            sb.AppendLine("R            换弹");
+            if(Progression.Level>=10)sb.AppendLine("鼠标右键     按住瞄准（持枪时）");
+            if(Progression.Level>=10)sb.AppendLine("R            换弹");
             sb.AppendLine("1 / 2        切换武器");
             sb.AppendLine("E            交互（拾取、对话、传送门、商店、快速旅行）");
             sb.AppendLine("Tab          本面板（打开时角色停止操作）");
@@ -664,15 +664,15 @@ namespace MedusaHorror.UI
             _survivalFills=new Image[3];_survivalLabels=new Text[3];Color[] colors={new Color(.88f,.25f,.3f),new Color(.95f,.69f,.25f),new Color(.24f,.72f,.98f)};
             for(int i=0;i<3;i++)
             {
-                float y=1-i*.34f;var label=W2ChoicePanel.Label(_survivalPanel,"",Vector2.zero,new Vector2(420,34),22);label.rectTransform.anchorMin=label.rectTransform.anchorMax=new Vector2(0,y);label.rectTransform.pivot=new Vector2(0,1);_survivalLabels[i]=label;
+                float y=1-i*.34f;var label=W2ChoicePanel.Label(_survivalPanel,"",Vector2.zero,new Vector2(420,34),22);label.rectTransform.anchorMin=label.rectTransform.anchorMax=new Vector2(0,y);label.alignment=TextAnchor.MiddleLeft;label.rectTransform.pivot=new Vector2(0,1);_survivalLabels[i]=label;
                 var bg=new GameObject("StatusBar"+i,typeof(RectTransform),typeof(Image));bg.transform.SetParent(_survivalPanel,false);var rt=bg.GetComponent<RectTransform>();rt.anchorMin=new Vector2(.35f,y-.18f);rt.anchorMax=new Vector2(1,y-.03f);rt.offsetMin=rt.offsetMax=Vector2.zero;bg.GetComponent<Image>().color=new Color(.03f,.05f,.07f);bg.GetComponent<Image>().raycastTarget=false;
-                var go=new GameObject("Fill",typeof(RectTransform),typeof(Image));go.transform.SetParent(rt,false);var fr=go.GetComponent<RectTransform>();fr.anchorMin=Vector2.zero;fr.anchorMax=Vector2.one;fr.offsetMin=fr.offsetMax=Vector2.zero;var fill=go.GetComponent<Image>();fill.sprite=UiAtlas.ButtonOn;fill.type=Image.Type.Filled;fill.fillMethod=Image.FillMethod.Horizontal;fill.fillOrigin=0;fill.color=colors[i];fill.raycastTarget=false;_survivalFills[i]=fill;
+                var go=new GameObject("Fill",typeof(RectTransform),typeof(Image));go.transform.SetParent(rt,false);var fr=go.GetComponent<RectTransform>();fr.anchorMin=Vector2.zero;fr.anchorMax=Vector2.one;fr.offsetMin=fr.offsetMax=Vector2.zero;var fill=go.GetComponent<Image>();fill.sprite=null;fill.type=Image.Type.Simple;fill.fillMethod=Image.FillMethod.Horizontal;fill.fillOrigin=0;fill.color=colors[i];fill.raycastTarget=false;_survivalFills[i]=fill;
             }
         }
         void RefreshSurvival()
         {
             if(_survivalFills==null)return;var d=SaveSystem.Data;float max=d.wanderer?85:100;float[] values={d.health,d.hunger,d.thirst};string[] names={"生命","饱食","饮水"};
-            for(int i=0;i<3;i++){float cap=i==0?max:100;_survivalFills[i].fillAmount=values[i]/cap;_survivalLabels[i].text=names[i]+"   "+Mathf.CeilToInt(values[i])+" / "+cap;}
+            for(int i=0;i<3;i++){float cap=i==0?max:100;_survivalFills[i].rectTransform.anchorMax=new Vector2(Mathf.Clamp01(values[i]/cap),1);_survivalLabels[i].text=names[i]+"   "+Mathf.CeilToInt(values[i])+" / "+cap;}
         }
         void BuildTabs(Transform parent, Font font)
         {

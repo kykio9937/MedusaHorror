@@ -40,8 +40,15 @@ namespace MedusaHorror.Player
             ShakeCount++;
         }
 
+        MeleeWeapon blade;
         void LateUpdate()
         {
+            if(!blade && Time.frameCount%30==0)blade=FindObjectOfType<MeleeWeapon>();
+            if(target && blade && blade.inputEnabled && (blade.IsSwinging||blade.IsRecovering) && Time.timeScale>0)
+            {
+                float q=blade.Turn;
+                target.transform.rotation*=blade.LastComboStep==2?Quaternion.Euler(-q*1.15f,0,0):Quaternion.Euler(-q*.28f,q*.5f,-q*.62f);
+            }
             if (_duration <= 0f)
             {
                 CurrentDegrees = 0f;

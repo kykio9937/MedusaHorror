@@ -74,6 +74,16 @@ namespace MedusaHorror.Player
         float _nextFire;
         float _flashTimer;
         float _recoilKick;
+        public float AimFraction {get;private set;}
+        public float ReloadGesture
+        {
+            get
+            {
+                if(!IsReloading)return 0;
+                float p=Mathf.Clamp01(_reloadElapsed/Mathf.Max(.01f,reloadTime));
+                return Mathf.SmoothStep(0,1,p/.28f)*Mathf.SmoothStep(0,1,(1-p)/.34f);
+            }
+        }
         float _reloadElapsed = -1f;
         float _spread;
 
@@ -368,18 +378,24 @@ namespace MedusaHorror.Player
             if (_recoilKick > 0f) _recoilKick = Mathf.Max(0f, _recoilKick - Time.deltaTime * 7.5f);
             if (_holder != null)
             {
-                _holder.localPosition = new Vector3(0.12f, 1.53f, 0.14f - 0.035f * _recoilKick);
-                if (viewCamera != null)
+                float reload=ReloadGesture;
+                AimFraction=Mathf.Lerp(AimFraction,IsAiming&&!IsReloading?1:0,1-Mathf.Exp(-16*Time.deltaTime));
+                _holder.localPosition=Vector3.Lerp(new Vector3(.12f,1.46f,.23f),new Vector3(.12f,1.57f,.29f),AimFraction)
+                    +new Vector3(.025f,-.13f,-.07f)*reload-Vector3.forward*(.035f*_recoilKick);
+                if(viewCamera!=null)
                 {
-                    if (_camInput == null) _camInput = FindObjectOfType<ThirdPersonCameraInput>();
-                    if (inputEnabled && _camInput != null && _camInput.IsFirstPerson)
-                        _holder.position = viewCamera.transform.TransformPoint(IsAiming
-                            ? new Vector3(0.035f, -0.18f, 0.34f - 0.035f * _recoilKick)
-                            : new Vector3(0.17f, -0.24f, 0.30f - 0.035f * _recoilKick));
+                    if(_camInput==null)_camInput=FindObjectOfType<ThirdPersonCameraInput>();
+                    if(inputEnabled && _camInput!=null && _camInput.IsFirstPerson)
+                    {
+                        var hold=Vector3.Lerp(new Vector3(.175f,-.145f,.46f),new Vector3(.012f,-.105f,.405f),AimFraction);
+                        hold+=new Vector3(.015f,.018f,-.065f)*reload;
+                        hold.z-=.032f*_recoilKick;
+                        _holder.position=viewCamera.transform.TransformPoint(hold);
+                    }
                     Vector3 aimPoint = viewCamera.transform.position + viewCamera.transform.forward * range;
                     _holder.rotation = Quaternion.LookRotation(aimPoint - _holder.position, transform.up) *
-                        Quaternion.Euler(-7.5f * _recoilKick, 0f, 0f);
-                    if (_loadout != null && _loadout.IsSwitching && GetComponentInParent<FirstPersonArms>() == null)
+                        Quaternion.Euler(-6f*_recoilKick-21f*reload,-16f*reload,28f*reload);
+                    if (_loadout != null && _loadout.IsSwitching && !PlayerViewMode.IsFirstPerson)
                     {
                         float stow = _loadout.StowAmount;
                         _holder.position += viewCamera.transform.TransformVector(new Vector3(0.10f, -0.65f, -0.18f)) * stow;
@@ -423,6 +439,7 @@ namespace MedusaHorror.Player
         /// <summary>由 WeaponLoadout 调用：切换武器时启用/停用枪械（输入 + 模型 + 准星）。</summary>
         public void SetActiveState(bool active)
         {
+            active = active && MedusaHorror.Core.Progression.Level>=10;
             inputEnabled = active;
             if (_holder != null) _holder.gameObject.SetActive(active);
             if (_crossRoot != null) _crossRoot.gameObject.SetActive(active);
@@ -444,7 +461,7 @@ namespace MedusaHorror.Player
 
         void TryFire()
         {
-            if (!PlayerViewMode.IsFirstPerson) return;
+            if (MedusaHorror.Core.Progression.Level<10) return;
             if (_loadout != null && (_loadout.IsSwitching || !inputEnabled)) return;
             if (_reloadElapsed >= 0f) return;
 

@@ -22,8 +22,8 @@ public static class SiegeSceneAudit
             }
             if(scene.StartsWith("W2"))
             {
-                Traverse(log,"东梯上行",new Vector3(1120,105.9f,1061),Vector3.forward,32);
-                Traverse(log,"东梯下行",new Vector3(1120,117.4f,1092),Vector3.back,32);
+                Traverse(log,"东梯上行",new Vector3(1167,105.9f,1060),Vector3.forward,38);
+                Traverse(log,"东梯下行",new Vector3(1167,121.7f,1098),Vector3.back,38);
                 for(int z=1040;z<=1130;z+=5){log.Append("GRID z="+z);for(int x=1030;x<=1130;x+=5){var hits=Physics.RaycastAll(new Vector3(x,125,z),Vector3.down,25,~0,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.7f).OrderByDescending(h=>h.point.y).Take(3);log.Append(" x"+x+":"+string.Join(",",hits.Select(h=>h.point.y.ToString("F1"))));}log.AppendLine();}
                 Render("攻城前堡垒",new Vector3(1180,160,1220),new Vector3(1080,110,1100));
             }

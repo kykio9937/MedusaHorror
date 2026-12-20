@@ -1,0 +1,16 @@
+using UnityEditor;
+using System.Linq;
+public static class InterviewBuild
+{
+    public static void Run()
+    {
+        var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
+            scenes=EditorBuildSettings.scenes.Where(s=>s.enabled).Select(s=>s.path).ToArray(),
+            target=BuildTarget.StandaloneWindows64,
+            locationPathName="E:/UnityProjects/PlayerAnimationWork/Interview22/Build/MedusaHorror.exe",
+            options=BuildOptions.None
+        }).summary;
+        UnityEngine.Debug.Log("[INTERVIEW] "+result.result+" errors="+result.totalErrors+" warnings="+result.totalWarnings);
+        if(result.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)throw new System.Exception("Build failed");
+    }
+}

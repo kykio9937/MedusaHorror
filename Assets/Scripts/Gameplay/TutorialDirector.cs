@@ -21,8 +21,8 @@ namespace MedusaHorror.Gameplay
         static readonly string[] Tips =
         {
             "WASD 移动　·　Shift 奔跑　·　空格跳跃",
-            "鼠标左键 攻击　·　1 / 2 / 3 切换剑与枪械　·　R 换弹",
-            "E 交互　·　Tab 状态与背包　·　I 任务　·　J 成就",
+            "按住左键连续挥剑，松开停止追加",
+            "靠近物品并对准，按 E 拾取　·　Tab 背包　·　I 任务",
             "别让美杜莎的凝视填满石化条 —— 石化值满即死亡",
             "搜寻线索打开北侧通道，避开凝视，寻找离开这里的路"
         };

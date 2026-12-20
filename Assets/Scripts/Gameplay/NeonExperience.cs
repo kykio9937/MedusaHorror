@@ -108,7 +108,7 @@ namespace MedusaHorror.Gameplay
             int bit=1<<(id-1);
             if((SaveSystem.Data.neonRelayMask&bit)!=0){LootToast.Show("记录已读取 · "+CurrentObjective());return;}
             SaveSystem.Data.neonRelayMask|=bit;SaveSystem.Save();
-            StoryBanner.Show("终端记录",id==1?"供电线路残留石化脉冲。继续调查北侧信号记录，追踪源头。":"信号指向异星接入线路。记录已保存，清除附近的污染体后回联络台报告。",5);
+            StoryBanner.Show("终端记录",id==1?"西侧断电后，求援声还在响。它借用了备用线路。":"北侧接收记录里有三短一长的脉冲。发信端在异星线路上。",5);
             RebuildGuards();CheckpointSystem.Capture("街区信号调查");ShowObjective();
         }
         void RebuildGuards()

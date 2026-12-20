@@ -9,7 +9,7 @@ namespace MedusaHorror.Player
     {
         Sword = 0,
         Gun = 1,
-        /// <summary>脉冲步枪：等级 5 解锁的第三把武器。</summary>
+        /// <summary>脉冲步枪：等级 10 解锁的第三把武器。</summary>
         Rifle = 2
     }
 
@@ -24,7 +24,7 @@ namespace MedusaHorror.Player
     {
         public MeleeWeapon sword;
         public PlayerWeapon gun;
-        [Tooltip("脉冲步枪（等级 5 解锁），留空则运行时自动创建")]
+        [Tooltip("脉冲步枪（等级 10 解锁），留空则运行时自动创建")]
         public PlayerWeapon rifle;
         public GameObject rifleModel;
         public InputReader input;
@@ -54,8 +54,7 @@ namespace MedusaHorror.Player
         /// <summary>诊断用：1/2/3 对应数字键，4 对应 Q，下一帧按真实输入路径处理一次。</summary>
         public static int debugPressKey = 0;
 
-        bool _bossSeen;
-        float _bossPollTimer;
+
         float _lastToastTime = -10f;
         const float SwitchDuration = 1.6f;
         const float StowDuration = 0.7f;
@@ -138,6 +137,7 @@ namespace MedusaHorror.Player
         void Start()
         {
             ResolveRefs();
+            gunUnlocked=Progression.Level>=10;
             Equip(startWeapon, "初始化");
         }
 
@@ -156,7 +156,12 @@ namespace MedusaHorror.Player
             }
             if (gun == null || sword == null || hud == null) ResolveRefs();
 
-            if (autoUnlockOnBossDefeat && !gunUnlocked) PollBossDefeat();
+            if(gunUnlocked != (Progression.Level>=10))
+            {
+                gunUnlocked=Progression.Level>=10;
+                if(!gunUnlocked) ApplyEquipment(WeaponKind.Sword,"等级限制");
+                else if(hud!=null) hud.SetHintText("1 刀 · 2 手枪 · 3 步枪 · T 视角");
+            }
 
             if (debugSwitchTo >= 0)
             {
@@ -223,31 +228,9 @@ namespace MedusaHorror.Player
             return WeaponKind.Sword;
         }
 
-        /// <summary>轮询 Boss 死亡状态，作为「关卡通过」信号自动解锁枪械。</summary>
-        void PollBossDefeat()
+        public void UnlockGun(string reason="等级解锁")
         {
-            _bossPollTimer -= Time.deltaTime;
-            if (_bossPollTimer > 0f) return;
-            _bossPollTimer = Mathf.Max(0.1f, bossPollInterval);
-
-            var boss = FindObjectOfType<MedusaHorror.Gameplay.MedusaBoss>();
-            if (boss != null)
-            {
-                _bossSeen = true;
-                if (boss.IsDead) UnlockGun("Boss 已击杀");
-                return;
-            }
-            if (_bossSeen) UnlockGun("Boss 已击杀（对象已离场）");
-        }
-
-        /// <summary>解锁枪械：之后数字键 2 / Q 可正常切枪，Pistol Rig 与 HUD 枪位恢复。</summary>
-        public void UnlockGun(string reason = "关卡通过")
-        {
-            if (gunUnlocked) return;
-            gunUnlocked = true;
-            Debug.Log("[Weapon] 枪械解锁：" + reason);
-            LootToast.Show("枪械已解锁 · 按 2 或 Q 切换");
-            if (hud != null) hud.SetHintText(null);
+            gunUnlocked=Progression.Level>=10;
         }
 
         /// <summary>装备指定武器：显隐模型、切换输入开关、刷新 HUD。封锁态下枪的请求回落为剑。</summary>
@@ -255,7 +238,7 @@ namespace MedusaHorror.Player
         {
             if (IsSwitching) return;
             bool isFirearm = kind == WeaponKind.Gun || kind == WeaponKind.Rifle;
-            if (isFirearm && !gunUnlocked)
+            if (isFirearm && Progression.Level<10)
             {
                 BlockedSwitches++;
                 LastBlockedSource = source;
@@ -263,7 +246,7 @@ namespace MedusaHorror.Player
                 if (Time.time - _lastToastTime > 2.5f)
                 {
                     _lastToastTime = Time.time;
-                    LootToast.Show("枪械被封存 · 本关只允许用剑");
+                    LootToast.Show("枪械在 10 级开放");
                 }
                 kind = WeaponKind.Sword;
                 source = source + "→回落剑";
@@ -275,13 +258,13 @@ namespace MedusaHorror.Player
                 if (Time.time - _lastToastTime > 2.5f)
                 {
                     _lastToastTime = Time.time;
-                    LootToast.Show("脉冲步枪 · 等级 5 解锁");
+                    LootToast.Show("脉冲步枪 · 等级 10 解锁");
                 }
                 kind = WeaponKind.Sword;
                 source = source + "→回落剑";
             }
 
-            if (kind != WeaponKind.Sword) PlayerViewMode.RequireFirstPerson();
+
             EnsureRifle();
             if (_equipped && kind != Current)
             {
@@ -311,7 +294,7 @@ namespace MedusaHorror.Player
             if (hud != null)
             {
                 hud.SetWeapon(kind, this, sword, kind == WeaponKind.Rifle ? rifle : gun);
-                hud.SetHintText(gunUnlocked ? null : "1 剑 · 枪械已封存（击杀 Boss 解锁）");
+                hud.SetHintText(gunUnlocked ? "1 刀 · 2 手枪 · 3 步枪 · T 视角" : "按住左键连续挥刀");
             }
 
             var audio = AudioDirector.Instance;

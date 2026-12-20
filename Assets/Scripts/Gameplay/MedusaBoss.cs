@@ -87,6 +87,8 @@ namespace MedusaHorror.Gameplay
         public static string lastWake = "-";
 
         bool _phase2;
+        public bool PulseCharging => _phase2 && Current == State.Hunt;
+        public bool InPulseRange => _player != null && Vector3.Distance(_player.position, transform.position) <= pulseRadius;
         float _pulseTimer;
         Color _baseTint = new Color(0.32f, 0.34f, 0.33f, 1f);
 
@@ -176,6 +178,7 @@ namespace MedusaHorror.Gameplay
 
             float speed = IsRaging ? rageSpeed : huntSpeed;
             Vector3 dir = FlatDir(transform.position, _player.position);
+            if (IsolationRoute.Active && dist > 1.6f) dir = PursuitDirection(dir);
 
             if (dir.sqrMagnitude > 0.0001f)
             {
@@ -244,6 +247,43 @@ namespace MedusaHorror.Gameplay
         }
 
         /// <summary>外部触发苏醒（如玩家进入 Boss 所在楼层），跳过距离/视线判定。</summary>
+        UnityEngine.AI.NavMeshPath pursuitPath;
+        float nextPathAt;
+        Vector3 pursuitCorner;
+        bool detour;
+        Vector3 PursuitDirection(Vector3 direct)
+        {
+            if (Time.time >= nextPathAt)
+            {
+                nextPathAt = Time.time + .20f;
+                detour = false;
+                if (UnityEngine.AI.NavMesh.SamplePosition(transform.position, out var from, 1.2f, -1)
+                    && UnityEngine.AI.NavMesh.SamplePosition(_player.position, out var to, 1.2f, -1)
+                    && UnityEngine.AI.NavMesh.Raycast(from.position, to.position, out var obstacle, -1))
+                {
+                    if (pursuitPath == null) pursuitPath = new UnityEngine.AI.NavMeshPath();
+                    if (UnityEngine.AI.NavMesh.CalculatePath(from.position, to.position, -1, pursuitPath)
+                        && pursuitPath.status == UnityEngine.AI.NavMeshPathStatus.PathComplete)
+                    {
+                        foreach (var point in pursuitPath.corners)
+                        {
+                            if (FlatDistance(point, transform.position) < .32f) continue;
+                            pursuitCorner = point;
+                            detour = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!detour) return direct;
+            if (FlatDistance(transform.position, pursuitCorner) < .22f)
+            {
+                nextPathAt = 0;
+                return direct;
+            }
+            return FlatDir(transform.position, pursuitCorner);
+        }
+
         public void WakeNow()
         {
             if (Current == State.Dormant) { lastWake = "floor-trigger"; Wake(); }
@@ -390,7 +430,7 @@ namespace MedusaHorror.Gameplay
         ExitPortal.NotifyBossDefeated();
         if (loot != null) loot.Drop();
         // 击杀不再结束游戏：只解除本区域封锁，玩家取钥匙后可回医院继续探索，最终从顶层传送门离场
-        LootToast.Show("美杜莎崩解 · 封锁解除 · 钥匙落地");
+        LootToast.Show(loot != null ? "封锁解除 · 拾取钥匙" : "封锁解除 · 前往天台");
         }
 
         IEnumerator DeathSequence()

@@ -131,7 +131,7 @@ namespace MedusaHorror.Core
         public bool tutorialDone = false;
         public bool hospitalTrainingPassed;
         public bool captainBriefingDone;
-        public bool thirdPersonTrainingUnlocked;
+        public bool thirdPersonTrainingUnlocked, preferThirdPerson;
         public List<string> hospitalJournal=new List<string>();
         public bool firstWildPatrolDone;
         public bool firstWildPatrolAccepted;
@@ -178,7 +178,33 @@ namespace MedusaHorror.Core
         const string VolMusic = "medusa_vol_music";
         const string VolSfx = "medusa_vol_sfx";
 
-        static SaveData _data;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetDemoSession()
+        {
+            EndDemo();
+            CheckpointSystem.ResetSession();
+        }
+
+        static SaveData _data, campaign;
+        public static bool DemoActive => campaign != null;
+        // 只有新建数据写入当前版本，老档中缺少该字段时仍由 Normalize 迁移。
+        public static SaveData CreateNewData() => new SaveData { survivalVersion = 1 };
+
+        public static void BeginDemo(SaveData seed)
+        {
+            EndDemo();
+            campaign = Data;
+            _data = seed;
+            ApplyPrefs(seed);
+            CheckpointSystem.ResetSession();
+        }
+        public static void EndDemo()
+        {
+            if (!DemoActive) return;
+            _data = campaign;
+            campaign = null;
+            CheckpointSystem.ResetSession();
+        }
         static bool _loaded;
         static int _currentSlot;
 
@@ -242,28 +268,36 @@ namespace MedusaHorror.Core
             }
 
             _currentSlot = slot;
-            _data = ReadSlotFile(slot) ?? new SaveData();
+            _data = ReadSlotFile(slot) ?? CreateNewData();
             ApplyPrefs(_data);
         }
 
         /// <summary>把当前槽写盘。当前槽无效时落到默认槽。</summary>
-        public static void Save()
+        public static void Save() => TrySave();
+        public static bool TrySave()
         {
+            if (DemoActive) return true;
             if (!_loaded) Load();
             if (_currentSlot <= 0) _currentSlot = DefaultSlot;
 
+            long previous = _data.savedAtTicks;
             _data.savedAtTicks = DateTime.Now.Ticks;
             try
             {
                 string path=SlotPath(_currentSlot),temporary=path+".tmp";
                 File.WriteAllText(temporary, JsonUtility.ToJson(_data, true));
                 if(File.Exists(path))File.Replace(temporary,path,path+".bak");else File.Move(temporary,path);
-                File.WriteAllText(ActiveSlotPath, _currentSlot.ToString());
             }
             catch (Exception e)
             {
+                _data.savedAtTicks = previous;
                 Debug.LogWarning("[SaveSystem] 写入存档失败：" + e.Message);
+                MedusaHorror.Gameplay.LootToast.Show("存档写入失败，请检查磁盘空间与权限");
+                return false;
             }
+            try { File.WriteAllText(ActiveSlotPath, _currentSlot.ToString()); }
+            catch (Exception e) { Debug.LogWarning("当前槽索引更新失败：" + e.Message); }
+            return true;
         }
 
         /// <summary>音量是全局偏好，覆盖到当前数据（存档里的音量不作为唯一来源）。</summary>
@@ -435,7 +469,7 @@ namespace MedusaHorror.Core
         {
             if (slot < 1 || slot > SlotCount) return;
             _currentSlot = slot;
-            _data = ReadSlotFile(slot) ?? new SaveData();
+            _data = ReadSlotFile(slot) ?? CreateNewData();
             _loaded = true;
             ApplyPrefs(_data);
             try { File.WriteAllText(ActiveSlotPath, slot.ToString()); }
@@ -451,7 +485,7 @@ namespace MedusaHorror.Core
 
             _currentSlot = slot;
             CheckpointSystem.ClearForSlot(slot);
-            _data = new SaveData();
+            _data = CreateNewData();
             _loaded = true;
             Save();
             Debug.Log("[SaveSystem] 在槽 " + slot + " 新建存档");
@@ -475,7 +509,7 @@ namespace MedusaHorror.Core
                     else
                     {
                         _currentSlot = slot;
-                        _data = new SaveData();
+                        _data = CreateNewData();
                         _loaded = true;
                         if (File.Exists(ActiveSlotPath)) File.Delete(ActiveSlotPath);
                     }
@@ -547,7 +581,7 @@ namespace MedusaHorror.Core
         public static void ResetAll()
         {
             CheckpointSystem.ClearForSlot(CurrentSlot);
-            _data = new SaveData();
+            _data = CreateNewData();
             _loaded = true;
             Save();
             Debug.Log("[SaveSystem] 当前存档已重置");

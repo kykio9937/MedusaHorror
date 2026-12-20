@@ -391,8 +391,9 @@ namespace MedusaHorror.Core
         }
         public void Respawn()
         {
+            if(!DeathRecovery.Respawn()){subText.text="复活未完成，请检查存档并重试";return;}
             Time.timeScale=1;State=RunState.Running;Panel="";panelTimer=-1;
-            if(group!=null){group.alpha=0;group.blocksRaycasts=false;group.interactable=false;}SetPlayerActive(true);DeathRecovery.Respawn();
+            if(group!=null){group.alpha=0;group.blocksRaycasts=false;group.interactable=false;}SetPlayerActive(true);
         }
 
         public void ToMenu()

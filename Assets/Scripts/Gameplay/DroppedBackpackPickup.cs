@@ -11,8 +11,26 @@ namespace MedusaHorror.Gameplay
         public void Interact()
         {
             if(!CanInteract)return;var bag=SaveSystem.Data.droppedBackpacks.FirstOrDefault(b=>b.id==bagId);if(bag==null)return;
-            var items=bag.items.ToArray();SaveSystem.Data.droppedBackpacks.Remove(bag);
-            foreach(var i in items)Inventory.Add(i.id,i.name,i.count,i.desc,i.kind);SaveSystem.Save();LootToast.Show("已取回遗失背包");Destroy(gameObject);
+            var data=SaveSystem.Data;
+            var original=data.items;
+            var next=original.Select(i=>new ItemStack{id=i.id,name=i.name,count=i.count,desc=i.desc,kind=i.kind}).ToList();
+            foreach(var item in bag.items)
+            {
+                var stack=next.FirstOrDefault(i=>i.id==item.id);
+                if(stack==null)next.Add(item);
+                else stack.count+=item.count;
+            }
+            int index=data.droppedBackpacks.IndexOf(bag);
+            data.items=next;
+            data.droppedBackpacks.RemoveAt(index);
+            if(!SaveSystem.TrySave())
+            {
+                data.items=original;
+                data.droppedBackpacks.Insert(index,bag);
+                return;
+            }
+            Inventory.Notify();
+            LootToast.Show("已取回遗失背包");Destroy(gameObject);
         }
     }
 }

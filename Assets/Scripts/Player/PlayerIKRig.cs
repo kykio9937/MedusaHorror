@@ -153,7 +153,7 @@ namespace MedusaHorror.Player
 
             contact.Weight = _groundBlend > 0 ? Mathf.MoveTowards(contact.Weight, weight, delta) : 0f;
             animator.SetIKPositionWeight(goal, contact.Weight * footWeight * _groundBlend);
-            animator.SetIKRotationWeight(goal, contact.Weight * _groundBlend);
+            animator.SetIKRotationWeight(goal, contact.Weight * footWeight * _groundBlend);
             if (contact.Weight <= 0) return;
 
             position.y += Mathf.Clamp(contact.Height - position.y, -MaxFootAdjustment, MaxFootAdjustment);
@@ -215,7 +215,8 @@ namespace MedusaHorror.Player
             var rightGrip = _heldWeapon != null ? _heldWeapon.RightGrip : _weaponRig;
             var leftGrip = _heldWeapon != null ? _heldWeapon.LeftGrip : null;
             animator.SetIKPosition(AvatarIKGoal.RightHand, rightGrip.position);
-            animator.SetIKPosition(AvatarIKGoal.LeftHand, leftGrip != null ? leftGrip.position :
+            float reload=_heldWeapon!=null?_heldWeapon.ReloadGesture:0;
+            animator.SetIKPosition(AvatarIKGoal.LeftHand, leftGrip != null ? leftGrip.position+_weaponRig.TransformVector(new Vector3(-.055f,-.13f,-.07f))*reload :
                 _weaponRig.position + _weaponRig.forward * leftHandForward - _weaponRig.up * leftHandDrop);
             animator.SetIKRotation(AvatarIKGoal.RightHand, rightGrip.rotation * Quaternion.Inverse(_rightPalmLocal));
             if (leftGrip != null)

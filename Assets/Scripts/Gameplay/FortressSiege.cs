@@ -9,8 +9,8 @@ namespace MedusaHorror.Gameplay
     public sealed class FortressSiege:MonoBehaviour
     {
         public static FortressSiege Instance{get;private set;}
-        public Vector3 center=new Vector3(1080,110,1100);
-        public float radius=100,shieldMaximum=3600;
+        public Vector3 center=new Vector3(1086,110,1088);
+        public float radius=130,shieldMaximum=3600;
         readonly List<Monster> enemies=new List<Monster>();
         GameObject shield,core,hudRoot,ruins;Text hud;Material shieldMaterial;float impact,timer=15,saveTimer;int spawnedWave=-1;bool announced;
         public bool Fighting=>SaveSystem.Data.fortressOutcome==1;
@@ -61,8 +61,16 @@ namespace MedusaHorror.Gameplay
                 if(!announced){announced=true;StoryBanner.Show("城外警报","怪物正向护罩集结！可上城墙射击，也可从城门出击。击退三波进攻及首领，守住传送装置。",12);}
                 timer-=Time.deltaTime;if(timer<=0)Begin();
             }
-            if(hudRoot!=null)hudRoot.SetActive(Fighting||d.fortressOutcome==3);
-            if(hud!=null)hud.text=Fighting?"堡垒护罩 "+Mathf.CeilToInt(Shield)+" / "+shieldMaximum+"  ·  第 "+Mathf.Clamp(spawnedWave+1,1,3)+" / 3 波\n剩余敌人 "+enemies.Count+" · 城墙远程 / 城外近战":"村庄撤离计划 · 回收组件 "+CountBits(d.rebuildSalvageMask)+" / 3\n药箱、北端终端、南端餐馆 → 村庄传送装配台";
+            bool preparing=announced && d.fortressOutcome==0;
+            if(hudRoot!=null)hudRoot.SetActive(preparing||Fighting||d.fortressOutcome==3);
+            if(hud!=null)
+            {
+                hud.color=Fighting && Shield<=shieldMaximum*.25f?new Color(1,.45f,.35f):Color.white;
+                if(preparing)hud.text="城外警报   ·   "+Mathf.CeilToInt(timer)+" 秒后接敌";
+                else if(Fighting && enemies.Count==0 && spawnedWave>=0)
+                    hud.text="护罩 "+Mathf.CeilToInt(Shield)+" / "+shieldMaximum+"   ·   "+(spawnedWave==2?"战场确认":"下一波")+"   "+Mathf.CeilToInt(timer)+" 秒";
+                else hud.text=Fighting?"堡垒护罩 "+Mathf.CeilToInt(Shield)+" / "+shieldMaximum+"  ·  第 "+Mathf.Clamp(spawnedWave+1,1,3)+" / 3 波\n剩余敌人 "+enemies.Count+" · 城墙远程 / 城外近战":"村庄撤离计划 · 回收组件 "+CountBits(d.rebuildSalvageMask)+" / 3\n药箱、北端终端、南端餐馆 → 村庄传送装配台";
+            }
             if(MedusaHorror.Player.InputReader.blocked||(GameFlow.Instance!=null&&!GameFlow.Instance.IsRunning))return;
             if(!Fighting)return;
             enemies.RemoveAll(m=>m==null||m.IsDead);
@@ -75,16 +83,35 @@ namespace MedusaHorror.Gameplay
         }
         void SpawnWave(int wave)
         {
-            spawnedWave=wave;SaveSystem.Data.fortressWave=wave;int count=5+wave*3;
-            for(int i=0;i<count;i++)SpawnEnemy(i%3==0, false,i,count);
-            if(wave==2)SpawnEnemy(false,true,count,count+1);
+            int count=5+wave*3;
+            int total=count+(wave==2?1:0);
+            var points=new Vector3[total];
+            // 整波落点全部可用后才推进波次，防止空波胜利。
+            for(int i=0;i<total;i++)
+            {
+                bool found=false;
+                for(int n=0;n<12;n++)
+                {
+                    float angle=(30+i*300f/total+n*29)*Mathf.Deg2Rad;
+                    var desired=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*(radius+18);
+                    desired.y=105;
+                    if(!NavMesh.SamplePosition(desired,out var hit,35,NavMesh.AllAreas))continue;
+                    points[i]=hit.position;
+                    found=true;
+                    break;
+                }
+                if(found)continue;
+                timer=5;
+                LootToast.Show("敌军集结点不可用，5秒后重试本波");
+                return;
+            }
+            spawnedWave=wave;SaveSystem.Data.fortressWave=wave;
+            for(int i=0;i<total;i++)SpawnEnemy(i<count&&i%3==0,i==count,points[i]);
             timer=8;StoryBanner.Show("护罩防卫 · 第 "+(wave+1)+" / 3 波",wave==2?"裂隙首领已抵达！优先阻止首领摧毁护罩。":"远程敌人正在攻击护罩，近战敌人向城门集结。",5);SaveSystem.Save();
         }
-        void SpawnEnemy(bool ranged,bool boss,int index,int count)
+        void SpawnEnemy(bool ranged,bool boss,Vector3 position)
         {
-            float angle=(30+index*300f/count)*Mathf.Deg2Rad;var desired=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*(radius+18);desired.y=105;
-            if(!NavMesh.SamplePosition(desired,out var hit,35,NavMesh.AllAreas))return;
-            var go=new GameObject(boss?"裂隙巨兽":ranged?"腐蚀投射者":"攻城袭击者");go.SetActive(false);go.transform.position=hit.position;
+            var go=new GameObject(boss?"裂隙巨兽":ranged?"腐蚀投射者":"攻城袭击者");go.SetActive(false);go.transform.position=position;
             var model=Resources.Load<GameObject>(boss?"Siege/Golem":ranged?"Siege/EvilMage":"Siege/Orc");if(model!=null)Instantiate(model,go.transform,false);
             var m=go.AddComponent<Monster>();m.enabled=false;m.kind=boss?Monster.Kind.Brute:ranged?Monster.Kind.Spitter:Monster.Kind.Stalker;m.maxHealth=boss?900:ranged?100:140;m.displayName=go.name;m.xpReward=boss?180:25;m.coinReward=boss?100:12;
             var collider=go.AddComponent<CapsuleCollider>();collider.center=Vector3.up;collider.height=2;collider.radius=boss?1:.5f;collider.isTrigger=true;

@@ -19,6 +19,9 @@ namespace MedusaHorror.UI
         Text _nameText;
         Text _stateText;
         float _shown;
+        int _pulseStep=-1;
+        bool _danger;
+        RectTransform _charge;
         float _deadTimer = -1f;
 
         void Start()
@@ -66,6 +69,7 @@ namespace MedusaHorror.UI
                 new Vector2(0.5f, 1f), new Vector2(760f, 30f), new Vector2(0f, -116f),
                 new Color(0.86f, 0.84f, 0.84f, 0.9f));
             _stateText.enabled = false;
+            _charge=MakeImage(canvasGo.transform,"PulseCharge",new Vector2(.5f,1),new Vector2(0,4),new Vector2(0,-108),new Color(1f,.72f,.31f)).rectTransform;
         }
 
         static Image MakeImage(Transform parent, string name, Vector2 anchor, Vector2 size,
@@ -111,7 +115,9 @@ namespace MedusaHorror.UI
             if (boss == null || _group == null) return;
             float dt = Time.deltaTime;
 
-            bool visible = boss.IsAwake || boss.IsDead;
+            bool visible = (boss.IsAwake || boss.IsDead) && _deadTimer < 1.1f;
+            bool charging=boss.PulseCharging;
+            _charge.sizeDelta=new Vector2(charging?900*boss.PulseTimer01:0,4);
             _shown = Mathf.MoveTowards(_shown, visible ? 1f : 0f, dt * 2.2f);
             _group.alpha = _shown;
 
@@ -135,7 +141,21 @@ namespace MedusaHorror.UI
                     _stateText.text = "美杜莎已被击碎";
                     _stateText.color = new Color(0.82f, 0.86f, 0.80f, 0.95f);
                 }
-                if (_deadTimer > 4f) _shown = Mathf.MoveTowards(_shown, 0f, dt * 1.5f);
+                _nameText.text = "封锁解除";
+            }
+            else if (charging)
+            {
+                int step=Mathf.CeilToInt((1-boss.PulseTimer01)*boss.pulseInterval*10);
+                bool danger=boss.InPulseRange;
+                if (_pulseStep!=step || _danger!=danger)
+                {
+                    _pulseStep=step;
+                    _danger=danger;
+                    _stateText.enabled=true;
+                    _stateText.color=danger?new Color(1f,.57f,.32f):new Color(.42f,1f,.84f);
+                    _stateText.text="石化脉冲   "+(step*.1f).ToString("0.0")+" 秒   ·   "+
+                        (danger?"退到 "+boss.pulseRadius.ToString("0.#")+" 米外":"已离开范围");
+                }
             }
             else if (_stateText != null && boss.IsRaging)
             {

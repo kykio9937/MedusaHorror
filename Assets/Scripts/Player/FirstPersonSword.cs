@@ -24,7 +24,7 @@ namespace MedusaHorror.Player
             _visual.SetActive(visible);if(!visible)return;
             var arms=GetComponent<FirstPersonArms>();
             if(arms!=null&&arms.Ready&&arms.SwordGrip!=null)
-                _visual.transform.SetPositionAndRotation(arms.RightHand.position+arms.SwordGrip.rotation*new Vector3(-.025f,0,.06f),arms.SwordGrip.rotation);
+                _visual.transform.SetPositionAndRotation(arms.RightHand.position+arms.SwordGrip.rotation*new Vector3(-.019f,-.012f,.074f),arms.SwordGrip.rotation);
             else _visual.SetActive(false);
         }
         void Build()

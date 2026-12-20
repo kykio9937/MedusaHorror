@@ -28,7 +28,7 @@ namespace MedusaHorror.Gameplay
                 ClearWarning();_windup=-1;_next=Time.time+(_boss.Health01<0.5f?4:6);return;
             }
             if(Time.time<_next||Vector3.Distance(_player.position,transform.position)>8)return;
-            _target=_player.position;_windup=_boss.Health01<0.35f?1.05f:1.5f;
+            GetComponentInChildren<SpecimenMotion>()?.Strike();_target=_player.position;_windup=_boss.Health01<0.35f?1.05f:1.5f;
             _warning=GameObject.CreatePrimitive(PrimitiveType.Cylinder);_warning.name="BossAttackWarning";
             _warning.transform.position=_target+Vector3.up*0.05f;_warning.transform.localScale=new Vector3(6.8f,0.025f,6.8f);Destroy(_warning.GetComponent<Collider>());
             _warningMaterial=new Material(Shader.Find("Sprites/Default"));_warningMaterial.color=new Color(1,0.2f,0.1f,0.25f);_warning.GetComponent<Renderer>().sharedMaterial=_warningMaterial;

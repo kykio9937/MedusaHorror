@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -28,6 +28,9 @@ namespace MedusaHorror.Player
         /// </summary>
         public static bool debugOverrideEnabled;
         public static Vector2 debugMove;
+#if UNITY_EDITOR
+        public static Vector2 debugMouseDelta;
+#endif
         public static bool debugFire;
         public static bool debugFireHeld;
         public static bool debugRun;
@@ -113,6 +116,10 @@ namespace MedusaHorror.Player
             if (debugOverrideEnabled)
             {
                 move = debugMove;
+#if UNITY_EDITOR
+                look = debugMouseDelta * lookSensitivity;
+                debugMouseDelta = Vector2.zero;
+#endif
                 run = debugRun;
                 aim = debugAim;
                 fire = debugFire;

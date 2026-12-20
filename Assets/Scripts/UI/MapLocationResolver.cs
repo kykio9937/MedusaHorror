@@ -17,12 +17,23 @@ namespace MedusaHorror.UI
             switch (scene)
             {
                 case "W2_Stronghold": SceneName="荒原堡垒";
+                    Add("北门岗 · 旧村方向",new Vector3(1145,108,1153),new Vector3(39,11,26),4);
+                    Add("西区 · 集市",new Vector3(1018,108,1091),new Vector3(22,12,18),4);
+                    Add("西区 · 居民区",new Vector3(1018,108,1109),new Vector3(22,12,18),4);
+                    Add("西区 · 休息站",new Vector3(1018,108,1075),new Vector3(22,12,14),4);
+                    Add("东区 · 军械库",new Vector3(1149,108,1108),new Vector3(23,12,17),4);
+                    Add("东区 · 射击场",new Vector3(1149,108,1090),new Vector3(23,12,17),4);
+                    Add("东区 · 营房",new Vector3(1149,108,1073),new Vector3(23,12,16),4);
+                    Add("南区 · 菜园",new Vector3(1080,108,1033),new Vector3(20,12,18),4);
+                    Add("南区 · 净水站",new Vector3(1101,108,1033),new Vector3(22,12,18),4);
+                    Add("旧村庄",new Vector3(1207,106,1227),new Vector3(44,18,47),3);
+                    Add("通往旧村的道路",new Vector3(1177,106,1185),new Vector3(73,18,38),2);
                     foreach(var captain in Object.FindObjectsOfType<GuardCaptain>())Add("保安队驻地",captain.transform.position+Vector3.up*2,new Vector3(10,8,10),5);
                     foreach(var entrance in Object.FindObjectsOfType<WorldTravelPoint>())
                         Add(entrance.trainingHub?"试炼与训练接入区":entrance.destination=="W0_Base"?"保安队训练场入口":entrance.destination=="W1_Hospital"?"试炼接入区":entrance.destination=="W2_Wasteland"?"荒原出入口":"交通门广场",entrance.transform.position+Vector3.up*2,new Vector3(7,8,7),10);
                     break;
                 case "W0_Base": SceneName = "保安队训练场"; break;
-                case "W1_Hospital": SceneName = "无名医院"; Hospital(); break;
+                case "W1_Hospital": SceneName = "医疗隔离设施"; break;
                 case "W2_Wasteland":
                     SceneName = "旧村庄";
                     var campfire=GameObject.Find("SquareCampfire");
@@ -80,7 +91,7 @@ namespace MedusaHorror.UI
         public string AreaName(Vector3 position)
         {
             if(_scene=="W3_Subway"&&TrainRide.Instance!=null&&TrainRide.Instance.Riding)return TrainRide.Instance.RelayFault?"列车车厢 · 配电故障":"列车车厢 · 行驶中";
-            if (_scene == "W1_Hospital" && position.y >= 13.5f) return "天台星门平台";
+            if (_scene == "W1_Hospital") return position.x < 16 ? "医疗隔离区" : position.x < 46 ? "地下供电站" : "核心实验室";
             int priority = int.MinValue; string result = null;
             foreach (var area in _areas)
                 if (area.priority > priority && area.bounds.Contains(position)) { result = area.name; priority = area.priority; }
@@ -97,7 +108,7 @@ namespace MedusaHorror.UI
         }
         public string FloorName(Vector3 position)
         {
-            if (_scene == "W1_Hospital") return position.y >= 13.5f ? "天台" : position.y >= 6.5f ? "2F" : "1F";
+            if (_scene == "W1_Hospital") return position.x < 80 ? "A 区" : position.x < 240 ? "B 区" : "C 区";
             return _scene == "W3_Subway" ? "地下站台" : "地面";
         }
         public static string Heading(float yaw)

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using MedusaHorror.Core;
@@ -129,6 +129,7 @@ namespace MedusaHorror.Gameplay
         {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("星门控制台");
+            sb.AppendLine("三短一长。门的另一边，有人正在用旧村的暗号求救。");
             sb.AppendLine();
             for (int i = 0; i < _endings.Count; i++)
             {

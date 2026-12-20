@@ -20,12 +20,15 @@ namespace MedusaHorror.Gameplay
         public bool CanInteract=>!DialogueSystem.IsOpen;
         public void Interact()
         {
-            DialogueSystem.Ensure().Play(title,pages,()=>
+            var lines=new List<string>(pages??new string[0]);
+            if(id=="west_chart")lines.Add("病历背面有孩子用铅笔画的四道线，前三道很短，最后一道拖到了纸边。");
+            if(id=="east_power")lines.Add("维修员批注：床头呼叫灯已经断电。今晚巡房时，它又闪了三短一长。");
+            DialogueSystem.Ensure().Play(title,lines.ToArray(),()=>
             {
                 bool first=_found.Add(id);
                 if(SaveSystem.Data.hospitalJournal==null)SaveSystem.Data.hospitalJournal=new List<string>();
                 string prefix=id+"|";
-                if(!SaveSystem.Data.hospitalJournal.Exists(s=>s.StartsWith(prefix)))SaveSystem.Data.hospitalJournal.Add(prefix+title+"\n"+string.Join("\n",pages));
+                if(!SaveSystem.Data.hospitalJournal.Exists(s=>s.StartsWith(prefix)))SaveSystem.Data.hospitalJournal.Add(prefix+title+"\n"+string.Join("\n",lines));
                 SaveSystem.Save();
                 if(first)LootToast.Show("调查记录 "+_found.Count+" · "+title);
                 if(checkpoint){CheckpointSystem.Capture(title);LootToast.Show("检查点已保存 · "+title);}

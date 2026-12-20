@@ -89,6 +89,13 @@ namespace MedusaHorror.UI
         {
             if (_text == null) return;
             if (_hidden) { if (_canvas != null) _canvas.gameObject.SetActive(false); return; }
+            var route = IsolationRoute.Active;
+            if (route && route.hero)
+            {
+                _text.text = route.Target + (route.Zone==0 && !route.Taken(2)?"\n可选 · 搜寻应急医疗箱":"");
+                if (_canvas != null) _canvas.gameObject.SetActive(true);
+                return;
+            }
             _sb.Length = 0;
             _sb.AppendLine("任务追踪  ·  I 查看任务");
             if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="W2_Stronghold")

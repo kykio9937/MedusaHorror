@@ -9,14 +9,33 @@ namespace MedusaHorror.Gameplay
     [DisallowMultipleComponent]
     public sealed class PlayerSurvival:MonoBehaviour
     {
-        Text hud;Image healthBar,hungerBar,thirstBar;float saveTimer;bool dead;
+        Canvas overlay;
+        readonly RectTransform[] fills=new RectTransform[3];
+        readonly Text[] values=new Text[3];
+        readonly int[] last={-1,-1,-1};
+        int oldCap;float saveTimer;bool dead;
         public static PlayerSurvival Instance=>FindObjectOfType<PlayerSurvival>();
         public float MaxHealth=>SaveSystem.Data.wanderer?85:100;
         void Start()
         {
             var canvas=new GameObject("SurvivalHUD",typeof(Canvas),typeof(CanvasScaler));canvas.transform.SetParent(transform,false);canvas.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;canvas.GetComponent<Canvas>().sortingOrder=115;var scaler=canvas.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);
-            hud=W2ChoicePanel.Label(canvas.transform,"",Vector2.zero,new Vector2(380,100),22);var rt=hud.rectTransform;rt.anchorMin=rt.anchorMax=new Vector2(0,0);rt.pivot=Vector2.zero;rt.anchoredPosition=new Vector2(28,24);hud.alignment=TextAnchor.LowerLeft;
-            healthBar=Bar(canvas.transform,"生命",156,new Color(.9f,.23f,.27f));hungerBar=Bar(canvas.transform,"饱食",139,new Color(.9f,.65f,.2f));thirstBar=Bar(canvas.transform,"饮水",122,new Color(.2f,.7f,.95f));
+            overlay=canvas.GetComponent<Canvas>();
+            scaler.matchWidthOrHeight=.5f;
+            var panel=Box(canvas.transform,"Vitals",32,164,380,116,new Color(.025f,.032f,.04f,.83f));
+            panel.anchorMin=panel.anchorMax=panel.pivot=new Vector2(1,0);
+            panel.anchoredPosition=new Vector2(-32,32);
+            string[] titles={"生命","饱食","饮水"};
+            Color[] colors={new Color(1,.36f,.32f),new Color(1,.72f,.28f),new Color(.28f,.8f,1)};
+            for(int i=0;i<3;i++)
+            {
+                float y=92-i*34;
+                Label(panel,titles[i],14,y,54,TextAnchor.MiddleLeft);
+                values[i]=Label(panel,"",264,y,102,TextAnchor.MiddleRight);
+                var track=Box(panel,titles[i],76,y-6,182,12,new Color(.21f,.23f,.25f));
+                var bar=Box(track,"Fill",0,0,0,0,colors[i]);
+                bar.anchorMax=Vector2.one;
+                fills[i]=bar;
+            }
         }
         void Update()
         {
@@ -28,17 +47,39 @@ namespace MedusaHorror.Gameplay
                 AdvanceNeeds(Time.deltaTime);
                 if((saveTimer+=Time.deltaTime)>15){saveTimer=0;SaveSystem.Save();}
             }
-            if(hud!=null)hud.text="生命  "+Mathf.CeilToInt(d.health)+" / "+MaxHealth+"\n饱食  "+Mathf.CeilToInt(d.hunger)+"    饮水  "+Mathf.CeilToInt(d.thirst)+(d.wanderer?"\n身份：流浪者 · 失去堡垒补给保障":"");
-            if(healthBar!=null){healthBar.fillAmount=d.health/MaxHealth;hungerBar.fillAmount=d.hunger/100;thirstBar.fillAmount=d.thirst/100;}
+            overlay.enabled=active&&!dead;
+            Display(0,d.health,(int)MaxHealth);
+            Display(1,d.hunger,100);
+            Display(2,d.thirst,100);
         }
         public void AdvanceNeeds(float seconds)
         {
             if(dead||seconds<=0)return;var d=SaveSystem.Data;d.hunger=Mathf.Max(0,d.hunger-seconds*.025f);d.thirst=Mathf.Max(0,d.thirst-seconds*.04f);if(d.hunger<=0||d.thirst<=0)Damage(seconds*.35f,false);
         }
-        static Image Bar(Transform parent,string label,float y,Color color)
+        static RectTransform Box(Transform parent,string name,float x,float y,float w,float h,Color tint)
         {
-            var bg=new GameObject(label+"条",typeof(RectTransform),typeof(Image));bg.transform.SetParent(parent,false);var rt=bg.GetComponent<RectTransform>();rt.anchorMin=rt.anchorMax=Vector2.zero;rt.pivot=Vector2.zero;rt.anchoredPosition=new Vector2(28,y);rt.sizeDelta=new Vector2(285,11);bg.GetComponent<Image>().color=new Color(.04f,.06f,.08f,.9f);bg.GetComponent<Image>().raycastTarget=false;
-            var fill=new GameObject("Fill",typeof(RectTransform),typeof(Image));fill.transform.SetParent(rt,false);var fr=fill.GetComponent<RectTransform>();fr.anchorMin=Vector2.zero;fr.anchorMax=Vector2.one;fr.offsetMin=fr.offsetMax=Vector2.zero;var img=fill.GetComponent<Image>();img.sprite=UiAtlas.ButtonOn;img.type=Image.Type.Filled;img.fillMethod=Image.FillMethod.Horizontal;img.fillOrigin=0;img.color=color;img.raycastTarget=false;return img;
+            var go=new GameObject(name,typeof(RectTransform),typeof(Image));
+            var img=go.GetComponent<Image>();img.color=tint;img.raycastTarget=false;
+            var rt=img.rectTransform;rt.SetParent(parent,false);
+            rt.anchorMin=rt.anchorMax=rt.pivot=Vector2.zero;
+            rt.sizeDelta=new Vector2(w,h);rt.anchoredPosition=new Vector2(x,y);
+            return rt;
+        }
+        static Text Label(RectTransform parent,string title,float x,float y,float width,TextAnchor align)
+        {
+            var t=W2ChoicePanel.Label(parent,title,Vector2.zero,new Vector2(width,30),20);
+            t.rectTransform.anchorMin=t.rectTransform.anchorMax=Vector2.zero;
+            t.rectTransform.pivot=new Vector2(0,.5f);t.rectTransform.anchoredPosition=new Vector2(x,y);
+            t.alignment=align;t.raycastTarget=false;return t;
+        }
+        void Display(int i,float amount,int cap)
+        {
+            int current=Mathf.Clamp(Mathf.CeilToInt(amount),0,cap);
+            if(last[i]==current && (i!=0||oldCap==cap))return;
+            last[i]=current;if(i==0)oldCap=cap;
+            fills[i].anchorMax=new Vector2((float)current/cap,1);
+            values[i].text=current+" / "+cap;
+            values[i].color=current<=cap*.2f?new Color(1,.4f,.3f):Color.white;
         }
         public void Damage(float amount,bool number=true)
         {

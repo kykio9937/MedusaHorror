@@ -12,6 +12,10 @@ namespace MedusaHorror.UI
         public void Build(Transform parent)
         {
             transform.SetParent(parent, false);
+            var screen = (RectTransform)transform;
+            screen.anchorMin = Vector2.zero;
+            screen.anchorMax = Vector2.one;
+            screen.offsetMin = screen.offsetMax = Vector2.zero;
             _wash = Part("RealityWash", transform, new Color(0.025f, 0.08f, 0.11f));
             var root = new GameObject("DissolvingGrid", typeof(RectTransform), typeof(CanvasGroup)); root.transform.SetParent(transform, false);
             var rt = root.GetComponent<RectTransform>(); rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
@@ -42,6 +46,13 @@ namespace MedusaHorror.UI
             float phase = Mathf.Clamp01(time / 3.8f);
             _wash.color = Color.Lerp(new Color(0.025f, 0.08f, 0.11f), new Color(0.94f, 0.95f, 0.9f), phase);
             _grid.alpha = 1 - phase;
+            for (int i=0;i<_grid.transform.childCount;i++)
+            {
+                var line=(RectTransform)_grid.transform.GetChild(i);
+                float spread=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f+(i%5)*.06f,.95f,phase));
+                float shift=(i%2==0?1:-1)*spread*(50+18*(i%6));
+                line.anchoredPosition=i<15?new Vector2(shift,0):new Vector2(0,shift);
+            }
             _grid.transform.localScale = Vector3.one * (1 + phase * 0.18f);
             _status.color = Color.Lerp(new Color(0.65f, 0.95f, 1), new Color(0.22f, 0.3f, 0.31f), phase);
             _status.text = time < 1.5f ? "感知信号正在重组……" : time < 3 ? "远处传来人的声音……" : "呼吸，慢慢睁开眼睛。";

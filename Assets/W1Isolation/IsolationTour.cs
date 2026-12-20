@@ -1,0 +1,1 @@
+using UnityEngine; public class IsolationTour:MonoBehaviour {public Transform[] nodes;}

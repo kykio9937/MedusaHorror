@@ -52,7 +52,7 @@ namespace MedusaHorror.UI
             go.GetComponent<Image>().color=new Color(.08f,.14f,.23f);go.GetComponent<Button>().onClick.AddListener(action);Label(rt,text,0,22);
         }
         public void Review(){var owner=_owner;Close();if(owner!=null)owner.Interact(0,true);}
-        public void SaveOnly(){Close();CheckpointSystem.Capture("街区联络台 · 自由探索");LootToast.Show("检查点已保存 · 未接取新委托");}
+        public void SaveOnly(){Close();LootToast.Show(CheckpointSystem.Capture("街区联络台 · 自由探索")?"检查点已保存 · 未接取新委托":"检查点保存失败");}
         public void Explain()
         {
             Close();DialogueSystem.Ensure().Play("街区生活",new[]{"南侧商店区可整备和保存，北侧街巷有污染体。利用掩体，观察石化值；不必清空敌人，可以绕行、搜集或撤退。",

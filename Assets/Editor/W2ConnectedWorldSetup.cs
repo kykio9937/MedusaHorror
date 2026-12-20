@@ -49,12 +49,12 @@ public static class W2ConnectedWorldSetup
         AssetDatabase.DeleteAsset("Assets/Scenes/W2_Wasteland.unity");
         File.WriteAllText(Work+"/W2无缝世界接入.txt","旧村NPC与调查点已迁入主城，旧独立场景删除；外门常开；训练入口="+hub.transform.position);
     }
-    static void BuildRoad(Terrain terrain)
+    public static void BuildRoad(Terrain terrain)
     {
         var old=GameObject.Find("FortressVillageRoad");if(old!=null)UnityEngine.Object.DestroyImmediate(old);
         var root=new GameObject("FortressVillageRoad");var roads=GameObject.Find("UrbanEnvironment").transform.Find("Roads");
         var material=roads.GetComponentsInChildren<Renderer>().First(r=>r.sharedMaterial!=null).sharedMaterial;
-        var points=new[]{new Vector3(1113,0,1131),new Vector3(1125,0,1144),new Vector3(1150,0,1160),new Vector3(1174,0,1175),new Vector3(1192,0,1191),new Vector3(1205.5f,0,1204)};
+        var points=new[]{new Vector3(1113,0,1131),new Vector3(1130,0,1144),new Vector3(1146,0,1150),new Vector3(1146,0,1166),new Vector3(1174,0,1175),new Vector3(1192,0,1191),new Vector3(1205.5f,0,1204)};
         var verts=new System.Collections.Generic.List<Vector3>();var uv=new System.Collections.Generic.List<Vector2>();var tri=new System.Collections.Generic.List<int>();float length=0;
         for(int seg=0;seg<points.Length-1;seg++)
         {

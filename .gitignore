@@ -86,3 +86,19 @@ regress_run.log
 /_SceneBackup_20261123/
 /_SceneBackup_Swap/
 
+
+# 隔离设施、角色、剑击和菜单的第三方源素材，恢复目录见 docs/W2北门与外城区.md
+/Assets/W1Full/
+/Assets/W1Full.meta
+/Assets/W1Isolation/*
+!/Assets/W1Isolation/IsolationTour.cs
+!/Assets/W1Isolation/IsolationTour.cs.meta
+!/Assets/W1Isolation/IsolationNav.asset
+!/Assets/W1Isolation/IsolationNav.asset.meta
+/Assets/StoryCast/*
+!/Assets/StoryCast/*.controller
+!/Assets/StoryCast/*.controller.meta
+/Assets/Resources/SwordTrial20/
+/Assets/Resources/SwordTrial20.meta
+/Assets/Resources/UI/HeatMenu/
+/Assets/Resources/UI/HeatMenu.meta

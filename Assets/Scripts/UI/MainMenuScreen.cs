@@ -11,7 +11,7 @@ using UnityEngine.InputSystem.UI;
 namespace MedusaHorror.UI
 {
     /// <summary>
-    /// 主菜单：左侧竖排菜单栏 + 独立存档页，暗色霓虹 / 扫描线 / glitch 的赛博朋克风格。
+    /// 主菜单：左侧竖排菜单栏 + 独立存档页，Heat 光门主题。
     /// 全部 UI 运行时程序化生成，中文走 CjkFont，不依赖预制体与美术资源。
     /// </summary>
     [DisallowMultipleComponent]
@@ -27,33 +27,33 @@ namespace MedusaHorror.UI
         public static string debugOpenView;
 #endif
 
-        enum View { Main, Load, NewGame, Settings }
+        enum View { Main, Load, NewGame, Settings, Chapters }
 
         const float MenuX = 112f;
-        const float MenuTop = 424f;
-        const float MenuStep = 68f;
+        const float MenuTop = 362f;
+        const float MenuStep = 76f;
 
-        static readonly Color NeonYellow = new Color(0.988f, 0.933f, 0.039f, 1f);
-        static readonly Color NeonCyan = new Color(0.10f, 0.88f, 0.94f, 1f);
+        static readonly Color NeonYellow = new Color(1f, .76f, .48f, 1f);
+        static readonly Color NeonCyan = new Color(.95f, .68f, .41f, 1f);
         static readonly Color NeonMagenta = new Color(1f, 0.17f, 0.62f, 1f);
-        static readonly Color TextIdle = new Color(0.74f, 0.75f, 0.78f, 0.62f);
+        static readonly Color TextIdle = new Color(.9f, .88f, .84f, .92f);
         static readonly Color TextOff = new Color(0.42f, 0.43f, 0.46f, 0.5f);
 
-        static readonly string[] MainLabels = { "继续游戏", "新游戏", "载入存档", "设置", "退出游戏" };
+        static readonly string[] MainLabels = { "继续游戏", "新游戏", "载入存档", "章节演示", "设置", "退出游戏" };
 
         Canvas _canvas;
         Font _font;
         RectTransform _mainRoot;
         RectTransform _panelRoot;
 
-        readonly Text[] _itemTexts = new Text[5];
-        readonly Image[] _itemBars = new Image[5];
-        readonly Image[] _itemMarks = new Image[5];
+        readonly Text[] _itemTexts = new Text[MainLabels.Length];
+        readonly Image[] _itemBars = new Image[MainLabels.Length];
+        readonly Image[] _itemMarks = new Image[MainLabels.Length];
         int _mainIndex;
 
-        RectTransform _bandA, _bandB, _bandC;
-        RectTransform[] _glitchBars;
-        float _glitchTimer;
+        readonly RawImage[] icons = new RawImage[MainLabels.Length];
+        readonly Image[] plates = new Image[MainLabels.Length];
+        RectTransform artwork;
 
         View _view = View.Main;
         int _slotIndex;
@@ -74,6 +74,7 @@ namespace MedusaHorror.UI
 
         void Start()
         {
+            MedusaHorror.Core.SaveSystem.EndDemo();
             Build();
             ApplyVolumes();
             RefreshMain();
@@ -98,7 +99,7 @@ namespace MedusaHorror.UI
             var scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.matchWidthOrHeight = 1f;
             canvasGo.AddComponent<GraphicRaycaster>();
 
             BuildBackground(canvasGo.transform);
@@ -106,109 +107,56 @@ namespace MedusaHorror.UI
             _mainRoot = FullRect("MainMenuRoot", canvasGo.transform);
             BuildTitle(_mainRoot);
             BuildMenuItems(_mainRoot);
-            BuildFooter(canvasGo.transform);
+            BuildFooter(_mainRoot);
 
             _panelRoot = null;
         }
 
         void BuildBackground(Transform parent)
         {
-            var bg = FullRect("Bg", parent);
-            var bgImg = bg.gameObject.AddComponent<Image>();
-            bgImg.color = new Color(0.043f, 0.043f, 0.055f, 1f);
-            bgImg.raycastTarget = false;
-
-            _bandA = Band(parent, "BandCyan", NeonCyan, 0.055f, -14f, 300f);
-            _bandB = Band(parent, "BandMagenta", NeonMagenta, 0.045f, -14f, 560f);
-            _bandC = Band(parent, "BandYellow", NeonYellow, 0.030f, -14f, 830f);
-
-            var bottom = FullRect("BottomFade", parent);
-            var bImg = bottom.gameObject.AddComponent<Image>();
-            bImg.sprite = GradientSprite();
-            bImg.type = Image.Type.Simple;
-            bImg.color = new Color(0f, 0f, 0f, 0.85f);
-            bImg.raycastTarget = false;
-            bottom.anchorMin = new Vector2(0f, 0f);
-            bottom.anchorMax = new Vector2(1f, 0.45f);
-            bottom.offsetMin = Vector2.zero;
-            bottom.offsetMax = Vector2.zero;
-
-            var top = FullRect("TopFade", parent);
-            var tImg = top.gameObject.AddComponent<Image>();
-            tImg.sprite = GradientSprite();
-            tImg.color = new Color(0f, 0f, 0f, 0.7f);
-            tImg.raycastTarget = false;
-            top.anchorMin = new Vector2(0f, 0.72f);
-            top.anchorMax = new Vector2(1f, 1f);
-            top.offsetMin = Vector2.zero;
-            top.offsetMax = Vector2.zero;
-            top.localScale = new Vector3(1f, -1f, 1f);
-
-            var scan = FullRect("Scanlines", parent);
-            var sImg = scan.gameObject.AddComponent<Image>();
-            sImg.sprite = ScanlineSprite();
-            sImg.type = Image.Type.Simple;
-            sImg.color = new Color(1f, 1f, 1f, 0.07f);
-            sImg.raycastTarget = false;
-
-            _glitchBars = new RectTransform[4];
-            for (int i = 0; i < _glitchBars.Length; i++)
+            var baseImage=FullRect("Dark",parent).gameObject.AddComponent<Image>();
+            baseImage.color=new Color(.04f,.04f,.055f);
+            artwork=FullRect("Threshold",parent);
+            var photo=artwork.gameObject.AddComponent<RawImage>();
+            photo.texture=Resources.Load<Texture2D>("UI/HeatMenu/Threshold");
+            photo.raycastTarget=false;
+            if(photo.texture!=null)
             {
-                var bar = FullRect("Glitch" + i, parent);
-                var img = bar.gameObject.AddComponent<Image>();
-                img.color = new Color(0f, 0f, 0f, 0f);
-                img.raycastTarget = false;
-                _glitchBars[i] = bar;
+                var fit=artwork.gameObject.AddComponent<AspectRatioFitter>();
+                fit.aspectMode=AspectRatioFitter.AspectMode.EnvelopeParent;
+                fit.aspectRatio=(float)photo.texture.width/photo.texture.height;
             }
+            var shade=FullRect("Shade",parent).gameObject.AddComponent<RawImage>();
+            var tex=new Texture2D(128,1,TextureFormat.RGBA32,false);
+            tex.wrapMode=TextureWrapMode.Clamp;
+            for(int i=0;i<128;i++)
+                tex.SetPixel(i,0,new Color(.036f,.046f,.062f,.9f*(1-Mathf.SmoothStep(0,1,i/80f))));
+            tex.Apply(false,true);
+            shade.texture=shadeTexture=tex;
+            shade.raycastTarget=false;
         }
-
-        RectTransform Band(Transform parent, string name, Color color, float alpha, float angle, float y)
-        {
-            var rt = FullRect(name, parent);
-            var img = rt.gameObject.AddComponent<Image>();
-            img.color = new Color(color.r, color.g, color.b, alpha);
-            img.raycastTarget = false;
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(2600f, 150f);
-            rt.anchoredPosition = new Vector2(0f, y - 540f);
-            rt.localRotation = Quaternion.Euler(0f, 0f, angle);
-            return rt;
-        }
+        Texture2D shadeTexture;
+        void OnDestroy(){if(shadeTexture!=null)Destroy(shadeTexture);}
 
         void BuildTitle(Transform parent)
         {
-            var accent = R("Accent", parent, MenuX - 2f, 118f, 6f, 190f);
-            var aImg = accent.gameObject.AddComponent<Image>();
-            aImg.color = NeonYellow;
-            aImg.raycastTarget = false;
-
-            var title = R("Title", parent, MenuX + 26f, 106f, 900f, 120f);
-            var tTxt = title.gameObject.AddComponent<Text>();
-            tTxt.font = _font;
-            tTxt.fontSize = 86;
-            tTxt.fontStyle = FontStyle.Bold;
-            tTxt.text = "MEDUSA";
-            tTxt.color = NeonYellow;
-            tTxt.alignment = TextAnchor.UpperLeft;
-            tTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
-            tTxt.raycastTarget = false;
-            AddShadow(title.gameObject, new Color(0f, 0.9f, 1f, 0.35f), new Vector2(4f, -4f));
-
-            var sub = R("SubTitle", parent, MenuX + 30f, 222f, 1000f, 44f);
-            var sTxt = sub.gameObject.AddComponent<Text>();
-            sTxt.font = _font;
-            sTxt.fontSize = 26;
-            sTxt.text = "美杜莎：石化之屋 · MEDUSA HORROR";
-            sTxt.color = new Color(0.62f, 0.80f, 0.84f, 0.9f);
-            sTxt.alignment = TextAnchor.MiddleLeft;
-            sTxt.raycastTarget = false;
-
-            var line = R("TitleLine", parent, MenuX + 30f, 274f, 520f, 2f);
-            var lImg = line.gameObject.AddComponent<Image>();
-            lImg.color = new Color(0.10f, 0.88f, 0.94f, 0.55f);
-            lImg.raycastTarget = false;
+            var title=R("Title",parent,MenuX,119,850,134).gameObject.AddComponent<Text>();
+            title.font=_font;
+            title.fontSize=92;
+            title.fontStyle=FontStyle.Bold;
+            title.text="美 杜 莎";
+            title.color=new Color(1,.945f,.855f);
+            title.alignment=TextAnchor.MiddleLeft;
+            title.raycastTarget=false;
+            var line=R("Rule",parent,MenuX+5,274,60,3).gameObject.AddComponent<Image>();
+            line.color=NeonYellow;
+            var sub=R("Identity",parent,MenuX+84,250,650,50).gameObject.AddComponent<Text>();
+            sub.font=_font;
+            sub.fontSize=22;
+            sub.text="M E D U S A    /    H O R R O R";
+            sub.color=NeonYellow;
+            sub.alignment=TextAnchor.MiddleLeft;
+            sub.raycastTarget=false;
         }
 
         void BuildMenuItems(Transform parent)
@@ -221,6 +169,11 @@ namespace MedusaHorror.UI
                 var hit = R("Item" + i, parent, MenuX, y, 560f, 58f);
                 var hitImg = hit.gameObject.AddComponent<Image>();
                 hitImg.color = new Color(1f, 1f, 1f, 0f);
+                plates[i]=hitImg;
+                var icon=R("Glyph"+i,hit,24,14,30,30).gameObject.AddComponent<RawImage>();
+                icon.texture=Resources.Load<Texture2D>("UI/HeatMenu/"+i);
+                icon.raycastTarget=false;
+                icons[i]=icon;
                 var btn = hit.gameObject.AddComponent<Button>();
                 btn.transition = Selectable.Transition.None;
                 btn.navigation = new Navigation { mode = Navigation.Mode.None };
@@ -239,10 +192,10 @@ namespace MedusaHorror.UI
                 barImg.raycastTarget = false;
                 _itemBars[i] = barImg;
 
-                var txt = R("Label" + i, parent, MenuX + 26f, y, 560f, 58f);
+                var txt = R("Label" + i, parent, MenuX + 80f, y, 560f, 58f);
                 var t = txt.gameObject.AddComponent<Text>();
                 t.font = _font;
-                t.fontSize = 30;
+                t.fontSize = 27;
                 t.text = MainLabels[i];
                 t.alignment = TextAnchor.MiddleLeft;
                 t.color = TextIdle;
@@ -279,7 +232,7 @@ namespace MedusaHorror.UI
             var vTxt = ver.gameObject.AddComponent<Text>();
             vTxt.font = _font;
             vTxt.fontSize = 18;
-            vTxt.text = "v0.4.0 · BUILD 2026.11";
+            vTxt.text = "演 示 版    /    04";
             vTxt.color = new Color(0.50f, 0.52f, 0.55f, 0.65f);
             vTxt.alignment = TextAnchor.LowerRight;
             vTxt.raycastTarget = false;
@@ -287,8 +240,6 @@ namespace MedusaHorror.UI
 
         // ------------------------------------------------------------------ 每帧
 
-        float _skinTimer; int _skinCount=-1;
-        void LateUpdate(){_skinTimer-=Time.unscaledDeltaTime;if(_skinTimer<=0){_skinTimer=0.5f;if(_canvas!=null){int count=_canvas.GetComponentsInChildren<Button>(true).Length;if(count!=_skinCount){_skinCount=count;MenuTheme.Apply(_canvas.GetComponent<RectTransform>());}}}}
         void Update()
         {
             AnimateBackground();
@@ -351,6 +302,15 @@ namespace MedusaHorror.UI
                     if (esc) BackToMain();
                     break;
 
+                case View.Chapters:
+                    if(up || down)
+                    {
+                        chapter=(chapter+(up?-1:1)+chapters.Length)%chapters.Length;
+                        RebuildPanel();
+                    }
+                    if(enter)PlayChapter(chapter);
+                    if(esc)BackToMain();
+                    break;
                 case View.Settings:
                     if (up) MoveSetting(-1);
                     if (down) MoveSetting(1);
@@ -364,42 +324,8 @@ namespace MedusaHorror.UI
 
         void AnimateBackground()
         {
-            float t = Time.unscaledTime;
-            if (_bandA != null) _bandA.anchoredPosition = new Vector2(Mathf.Sin(t * 0.11f) * 180f, 240f);
-            if (_bandB != null) _bandB.anchoredPosition = new Vector2(Mathf.Sin(t * 0.08f + 2f) * 240f, -20f);
-            if (_bandC != null) _bandC.anchoredPosition = new Vector2(Mathf.Sin(t * 0.13f + 4f) * 150f, -300f);
-
-            _glitchTimer -= Time.unscaledDeltaTime;
-            if (_glitchTimer <= 0f)
-            {
-                _glitchTimer = UnityEngine.Random.Range(0.06f, 0.22f);
-                if (_glitchBars != null)
-                {
-                    for (int i = 0; i < _glitchBars.Length; i++)
-                    {
-                        var bar = _glitchBars[i];
-                        if (bar == null) continue;
-                        var img = bar.GetComponent<Image>();
-                        bool show = UnityEngine.Random.value < 0.35f;
-                        if (!show)
-                        {
-                            img.color = new Color(0f, 0f, 0f, 0f);
-                            continue;
-                        }
-                        float h = UnityEngine.Random.Range(2f, 10f);
-                        float y = UnityEngine.Random.Range(0f, 1f);
-                        bar.anchorMin = new Vector2(0f, y);
-                        bar.anchorMax = new Vector2(1f, y);
-                        bar.offsetMin = new Vector2(UnityEngine.Random.Range(-60f, 60f), 0f);
-                        bar.offsetMax = new Vector2(UnityEngine.Random.Range(-60f, 60f), h);
-                        Color c = UnityEngine.Random.value < 0.5f ? NeonCyan : NeonMagenta;
-                        img.color = new Color(c.r, c.g, c.b, UnityEngine.Random.Range(0.06f, 0.16f));
-                    }
-                }
-            }
+            if(artwork!=null)artwork.localScale=Vector3.one*(1.025f+.02f*Mathf.Sin(Time.unscaledTime*.16f));
         }
-
-        // ------------------------------------------------------------------ 主菜单
 
         void MoveMain(int delta)
         {
@@ -461,6 +387,8 @@ namespace MedusaHorror.UI
                 if (_itemTexts[i] != null)
                 {
                     _itemTexts[i].text = label;
+                    icons[i].color=!enabled?TextOff:selected?NeonYellow:TextIdle;
+                    plates[i].color=selected && enabled?new Color(.94f,.65f,.36f,.16f):Color.clear;
                     _itemTexts[i].color = !enabled ? TextOff : (selected ? NeonYellow : TextIdle);
                 }
                 if (_itemBars[i] != null)
@@ -485,8 +413,9 @@ namespace MedusaHorror.UI
                 case 0: ContinueGame(); break;
                 case 1: ShowView(View.NewGame); break;
                 case 2: ShowView(View.Load); break;
-                case 3: ShowView(View.Settings); break;
-                case 4: QuitGame(); break;
+                case 3: ShowView(View.Chapters); break;
+                case 4: ShowView(View.Settings); break;
+                case 5: QuitGame(); break;
             }
         }
 
@@ -543,7 +472,7 @@ namespace MedusaHorror.UI
 
         void RebuildPanel()
         {
-            _skinCount=-1;
+
             if (_panelRoot != null)
             {
                 _panelRoot.gameObject.SetActive(false);
@@ -554,15 +483,15 @@ namespace MedusaHorror.UI
 
             var veil = FullRect("Veil", _panelRoot);
             var vImg = veil.gameObject.AddComponent<Image>();
-            vImg.color = new Color(0.02f, 0.02f, 0.03f, 0.86f);
+            vImg.color = new Color(.025f,.03f,.045f,_view==View.Chapters?.44f:.83f);
             vImg.raycastTarget = true;
 
             string title = _view == View.Load ? "载入存档"
                          : _view == View.NewGame ? "新游戏"
-                         : "设置";
+                         : _view == View.Chapters ? "章节演示" : "设置";
             string sub = _view == View.Load ? "选择一个存档继续你的旅程"
                        : _view == View.NewGame ? "选择存档槽开始新的一轮"
-                       : "音频";
+                       : _view == View.Chapters ? "临时进度 · 重新选择即可重置，返回主菜单后恢复正式存档" : "音频";
 
             var titleRt = R("PanelTitle", _panelRoot, MenuX, 92f, 900f, 70f);
             var tTxt = titleRt.gameObject.AddComponent<Text>();
@@ -574,7 +503,7 @@ namespace MedusaHorror.UI
             tTxt.alignment = TextAnchor.MiddleLeft;
             tTxt.raycastTarget = false;
 
-            var accent = R("PanelAccent", _panelRoot, MenuX - 2f, 96f, 6f, 60f);
+            var accent = R("PanelAccent", _panelRoot, MenuX - 22f, 96f, 6f, 60f);
             var aImg = accent.gameObject.AddComponent<Image>();
             aImg.color = NeonCyan;
             aImg.raycastTarget = false;
@@ -588,7 +517,8 @@ namespace MedusaHorror.UI
             sTxt.alignment = TextAnchor.MiddleLeft;
             sTxt.raycastTarget = false;
 
-            if (_view == View.Settings) BuildSettingsPage();
+            if (_view == View.Chapters) BuildChapters();
+            else if (_view == View.Settings) BuildSettingsPage();
             else BuildSlotPage();
 
             var back = R("BtnBack", _panelRoot, MenuX, 1006f, 200f, 40f);
@@ -718,7 +648,7 @@ namespace MedusaHorror.UI
 
             var topEdge = R("TopEdge", panel, 0f, 0f, 1040f, 3f);
             var teImg = topEdge.gameObject.AddComponent<Image>();
-            teImg.color = new Color(0.10f, 0.88f, 0.94f, 0.7f);
+            teImg.color = new Color(.95f, .68f, .41f, 0.7f);
             teImg.raycastTarget = false;
 
             var label = R("Label", panel, 40f, 34f, 500f, 28f);
@@ -726,7 +656,7 @@ namespace MedusaHorror.UI
             lTxt.font = _font;
             lTxt.fontSize = 18;
             lTxt.text = "存档槽 0" + (_slotIndex + 1) + " · SLOT DETAIL";
-            lTxt.color = new Color(0.10f, 0.88f, 0.94f, 0.85f);
+            lTxt.color = new Color(.95f, .68f, .41f, 0.85f);
             lTxt.alignment = TextAnchor.MiddleLeft;
             lTxt.raycastTarget = false;
 
@@ -849,6 +779,65 @@ namespace MedusaHorror.UI
         }
 
         // ------------------------------------------------------------------ 设置页
+
+        int chapter;
+        static readonly string[] chapters={
+            "医院苏醒      从病房开始探索",
+            "医院决战      二楼首领 · 线索已收集",
+            "荒原堡垒      10 级 · 双视角与枪械",
+            "怪物攻城      15 级 · 守护堡垒",
+            "堡垒失守      流浪者 · 村庄重建",
+            "列车中转      远行许可 · 购票出发",
+            "霓虹都市      自由探索与委托"
+        };
+
+        void BuildChapters()
+        {
+            for(int i=0;i<chapters.Length;i++)
+            {
+                int index=i;
+                var row=R("Chapter"+i,_panelRoot,MenuX,246+i*76,940,64);
+                var bg=row.gameObject.AddComponent<Image>();
+                bg.color=i==chapter?new Color(.38f,.24f,.15f,.96f):new Color(.07f,.065f,.065f,.86f);
+                var button=row.gameObject.AddComponent<Button>();
+                button.targetGraphic=bg;
+                button.navigation=new Navigation{mode=Navigation.Mode.None};
+                button.onClick.AddListener(()=>PlayChapter(index));
+                var label=R("Title",row,24,0,900,64).gameObject.AddComponent<Text>();
+                label.font=_font;
+                label.fontSize=25;
+                label.color=i==chapter?NeonYellow:Color.white;
+                label.text="0"+(i+1)+"    "+chapters[i];
+                label.alignment=TextAnchor.MiddleLeft;
+                label.raycastTarget=false;
+            }
+        }
+
+        void PlayChapter(int index)
+        {
+            if(MedusaHorror.Core.SceneLoader.IsLoading)return;
+            var scene=index<2?"W1_Hospital":index<5?"W2_Stronghold":index==5?"W3_Subway":"W4_NeonStreet";
+            if(!Application.CanStreamedLevelBeLoaded(scene))return;
+            var d=new MedusaHorror.Core.SaveData {
+                lastScene=scene, survivalVersion=1, level=new[]{1,5,10,15,15,20,20}[index],
+                tutorialDone=index>0, hospitalTrainingPassed=index>=2, captainBriefingDone=index>=2,
+                thirdPersonTrainingUnlocked=index>=3, coins=index==0?0:1200,
+                fortressOutcome=index==4?3:index>=5?2:0, fortressRewardClaimed=index>=5,
+                wanderer=index==4, health=index==4?85:100, fortressShield=index==4?0:3600
+            };
+            if(index>0)
+            {
+                if(d.level>=10)d.unlockedSkills.Add("pulse");
+                if(d.level>=8)d.unlockedSkills.Add("mount");
+                if(d.level>=20)d.unlockedSkills.Add("station_access");
+                d.items.Add(new MedusaHorror.Core.ItemStack{id="supply_medkit",name="急救包",kind="消耗",count=3,desc="恢复45生命"});
+                d.items.Add(new MedusaHorror.Core.ItemStack{id="supply_food",name="口粮",kind="消耗",count=2,desc="恢复40饱食"});
+                d.items.Add(new MedusaHorror.Core.ItemStack{id="supply_water",name="净水",kind="消耗",count=2,desc="恢复50饮水"});
+            }
+            MedusaHorror.Core.SaveSystem.BeginDemo(d);
+            MedusaHorror.Core.CheckpointSystem.Duel=index==1;
+            LoadScene(scene);
+        }
 
         void BuildSettingsPage()
         {

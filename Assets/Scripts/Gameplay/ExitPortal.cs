@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 using MedusaHorror.Core;
 
@@ -85,7 +85,7 @@ namespace MedusaHorror.Gameplay
             get
             {
                 if (requireHospitalClues && !W1ObjectiveState.Complete) return "医院线索 " + W1ObjectiveState.Count + "/" + W1ObjectiveState.Total + " · 集齐后启动";
-                if (requireBossDefeat && !s_bossDefeated) return "天台通道尚未开放 · 二楼还有危险";
+                if (requireBossDefeat && !s_bossDefeated) return "紧急撤离门未开放 · 击败核心实验室的守望者";
                 if (requireActivation && !Activated) return "点亮传送门";
                 int fare = MedusaHorror.Core.Pricing.Apply(cost);
                 if (fare > 0)

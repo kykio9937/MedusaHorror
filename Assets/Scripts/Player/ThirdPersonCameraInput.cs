@@ -109,7 +109,7 @@ namespace MedusaHorror.Player
             if (_loadout == null && input != null) _loadout = input.GetComponent<WeaponLoadout>();
             if (PlayerViewMode.TogglePressed()) PlayerViewMode.Toggle(_loadout);
             bool firearm = PlayerViewMode.IsFirstPerson;
-            bool aiming = firearm && _loadout != null && _loadout.Current != WeaponKind.Sword && input != null && input.AimHeld && !_loadout.IsSwitching;
+            bool aiming = _loadout != null && _loadout.Current != WeaponKind.Sword && input != null && input.AimHeld && !_loadout.IsSwitching;
             float blend = 1f - Mathf.Exp(-12f * Time.deltaTime);
             _aimBlend = Mathf.Lerp(_aimBlend, aiming ? 1f : 0f, blend);
             if (firearm != _firstPerson)
@@ -119,7 +119,7 @@ namespace MedusaHorror.Player
             _perspectiveBlend = Mathf.MoveTowards(_perspectiveBlend, firearm ? 1f : 0f, Time.deltaTime / 0.3f);
             float perspective = Mathf.SmoothStep(0f, 1f, _perspectiveBlend);
             SetBodyVisibility(_perspectiveBlend < 0.8f);
-            _framing.m_ScreenX = Mathf.Lerp(_defaultScreenX, 0.5f, perspective);
+            _framing.m_ScreenX = Mathf.Lerp(Mathf.Lerp(_defaultScreenX,.36f,_aimBlend), 0.5f, perspective);
             _framing.m_CameraDistance = Mathf.Lerp(_defaultDistance, 0.05f, perspective);
             Vector3 eyeOffset = input != null && _virtualCamera.Follow != null
                 ? _virtualCamera.Follow.InverseTransformPoint(input.transform.TransformPoint(new Vector3(0f, 1.75f, 0.08f)))
@@ -129,7 +129,7 @@ namespace MedusaHorror.Player
             _framing.m_XDamping = firearm || transitioning ? 0f : _defaultDamping.x;
             _framing.m_YDamping = firearm || transitioning ? 0f : _defaultDamping.y;
             _framing.m_ZDamping = firearm || transitioning ? 0f : _defaultDamping.z;
-            _virtualCamera.m_Lens.FieldOfView = Mathf.Lerp(_defaultFov, Mathf.Lerp(65f, 48f, _aimBlend), perspective);
+            _virtualCamera.m_Lens.FieldOfView = Mathf.Lerp(Mathf.Lerp(_defaultFov,_defaultFov*.76f,_aimBlend), Mathf.Lerp(65f, 48f, _aimBlend), perspective);
         }
 
         void SetBodyVisibility(bool visible)

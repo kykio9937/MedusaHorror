@@ -103,6 +103,44 @@ namespace MedusaHorror.Player
         float _swingElapsed = -1f;
         float _activeSwingDuration;
         bool _hitPending;
+        bool connected;
+        public float Contact => LastComboStep==2?.71f:.61f;
+        public bool Chaining => _holdChain && input!=null && input.FireHeld && LastComboStep<2;
+        public float CutTime
+        {
+            get
+            {
+                float t=Mathf.Clamp01((Time.time-LastSwingTime)/Mathf.Max(.01f,_activeSwingDuration));
+                if(!connected || t<Contact)return t;
+                float stop=(LastComboStep==2?.052f:.028f)/_activeSwingDuration;
+                return Mathf.Lerp(Contact,1,Mathf.InverseLerp(Contact+stop,1,t));
+            }
+        }
+        public float FollowWeight => IsSwinging?1:1-Mathf.SmoothStep(0,1,Recovery01);
+        // x 为起势，y 为随斩反向摆臂。左臂先给刀刃让出空间。
+        public Vector2 SupportPhase
+        {
+            get
+            {
+                if(!IsSwinging&&!IsRecovering)return Vector2.zero;
+                float t=CutTime;
+                float lead=Mathf.SmoothStep(0,1,t/(Contact-.25f));
+                float sweep=Mathf.SmoothStep(0,1,Mathf.InverseLerp(Contact-.30f,Contact+.11f,t));
+                float settle=IsRecovering?1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.04f,.89f,Recovery01)):1;
+                return new Vector2(lead*(1-sweep),sweep*settle);
+            }
+        }
+        public float Turn
+        {
+            get
+            {
+                float wind=Contact-.24f;
+                float t=CutTime;
+                float coil=Mathf.SmoothStep(0,1,t/wind);
+                float sweep=Mathf.SmoothStep(0,1,Mathf.InverseLerp(wind,Contact+.22f,t));
+                return (LastComboStep==1?-1:1)*(coil-2*sweep)*FollowWeight;
+            }
+        }
         float _hitAt, _pendingDamageMul, _pendingDuration;
         int _pendingStep;
         Quaternion _bladeBaseRot;
@@ -288,10 +326,10 @@ namespace MedusaHorror.Player
             LastSwingTime = Time.time;
             _swingElapsed = 0f;
             CaptureBlade();
-            if (_trail != null) { _trail.Clear(); _trail.emitting = true; }
+            if (_trail != null) { _trail.Clear(); _trail.emitting = false; }
 
             // 攻击片段已从完整动作中拆出，原0.42命中点按拆分长度换算。
-            _hitPending = true; _hitAt = Time.time + _activeSwingDuration * (.42f / (step == 2 ? .61f : .59f));
+            connected=false; _hitPending = true; _hitAt = Time.time + _activeSwingDuration * Contact;
             _pendingStep = step; _pendingDamageMul = dmgMul; _pendingDuration = dur;
             LastSwingTargets = 0; LastSwingDamage = 0; LastSwingResult = "出刀中";
             if (swingBody != null) swingBody.BeginSwing(dur, false);
@@ -342,13 +380,14 @@ namespace MedusaHorror.Player
 
             if (audio != null)
             {
-                audio.Play(SfxId.SlashHit, 0.88f, Random.Range(0.95f, 1.08f) * (step == 2 ? 0.9f : 1f));
+                if(hitCount>0)audio.Play(SfxId.SlashHit, 0.88f, Random.Range(0.95f, 1.08f) * (step == 2 ? 0.9f : 1f));
                 if (hitCount == 0) audio.Play(SfxId.SlashSwing, 0.5f, 1f);
             }
 
             if (hitCount > 0)
             {
-                float shakeMul = step == 2 ? 1.8f : 1f;
+                connected=true;
+                float shakeMul = step == 2 ? .72f : .38f;
                 if (shake != null) shake.Shake(shakeDegrees * shakeMul, shakeSeconds);
                 if (hud != null) hud.FlashWhite(step == 2 ? 0.34f : 0.22f);
                 if (hud != null) hud.ShowSwingResult(LastSwingResult, true);
@@ -468,9 +507,14 @@ namespace MedusaHorror.Player
             if (!_bladeCaptured) CaptureBlade();
 
             _swingElapsed += Time.deltaTime;
-            if (_trail != null && _swingElapsed >= _activeSwingDuration) _trail.emitting = false;
+            if(_trail!=null)_trail.emitting=IsSwinging && CutTime>Contact-.22f && CutTime<Contact+.24f;
             float u = _swingElapsed < _activeSwingDuration ? .58f * _swingElapsed / _activeSwingDuration
                 : .58f + .42f * Mathf.Clamp01((_swingElapsed - _activeSwingDuration) / RecoveryDuration);
+            if(IsSwinging)
+            {
+                float t=CutTime;
+                u=t<Contact-.22f?.30f*t/(Contact-.22f):Mathf.Lerp(.30f,.58f,Mathf.InverseLerp(Contact-.22f,Contact+.22f,t));
+            }
             bool hold = false;
 #if UNITY_EDITOR || MARVIS_DEBUG
             if (debugHoldPhase >= 0f) { u = Mathf.Clamp01(debugHoldPhase); hold = true; }
@@ -536,13 +580,13 @@ namespace MedusaHorror.Player
         static readonly Vector3[] ComboWindDirs =
         {
             new Vector3(0.44f, 0.80f, -0.42f).normalized,
-            new Vector3(-0.62f, 0.55f, -0.34f).normalized,
+            new Vector3(-0.72f,-0.58f,.35f).normalized,
             new Vector3(0.10f, 1.00f, -0.08f).normalized,
         };
         static readonly Vector3[] ComboHitDirs =
         {
             new Vector3(-0.26f, -0.34f, 0.90f).normalized,
-            new Vector3(0.55f, -0.16f, 0.82f).normalized,
+            new Vector3(.67f,.65f,.4f).normalized,
             new Vector3(0.02f, -0.78f, 0.62f).normalized,
         };
 

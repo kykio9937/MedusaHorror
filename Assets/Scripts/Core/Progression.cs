@@ -27,7 +27,7 @@ namespace MedusaHorror.Core
         /// <summary>等级解锁表（按等级排序）。</summary>
         public static readonly Unlock[] Unlocks =
         {
-            new Unlock { level = 5,  id = "pulse",      name = "脉冲步枪",   desc = "解锁第三把武器：脉冲步枪" },
+            new Unlock { level = 10, id = "pulse",      name = "脉冲步枪",   desc = "枪械与双视角已解锁，按 T 切换" },
             new Unlock { level = 8,  id = "mount",      name = "赛博摩托",   desc = "解锁坐骑，移动速度 +20%" },
             new Unlock { level = 20, id = "station_access", name = "远行许可", desc = "荒原堡垒交通门开放，可前往列车中转站" },
         };
@@ -100,6 +100,7 @@ namespace MedusaHorror.Core
 
         public static bool Has(string id)
         {
+            if(id=="pulse")return Level>=10;
             if(id!="pulse"&&id!="mount"&&id!="station_access")return false;
             var l = SaveSystem.Data.unlockedSkills;
             if (l == null) return false;

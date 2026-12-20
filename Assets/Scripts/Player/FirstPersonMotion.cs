@@ -22,7 +22,7 @@ namespace MedusaHorror.Player
         readonly AnimationClipPlayable[] _players = new AnimationClipPlayable[14];
         readonly float[] _weights = new float[14];
         float _clock;
-        int _lastSwing;
+
         bool _initial = true;
 
         public FirstPersonMotion(Transform parent, MeleeWeapon melee, WeaponLoadout loadout)
@@ -68,7 +68,7 @@ namespace MedusaHorror.Player
             else
             {
                 int step = Mathf.Clamp(_melee.LastComboStep, 0, 2);
-                float duration = _melee.comboDuration != null && step < _melee.comboDuration.Length ? _melee.comboDuration[step] : _melee.swingDuration;
+                float duration = _melee.ActiveSwingDuration;
                 float elapsed = Time.time - _melee.LastSwingTime;
 #if UNITY_EDITOR || MARVIS_DEBUG
                 if (MeleeWeapon.debugHoldPhase >= 0 && _melee.SwingCount > 0)
@@ -81,8 +81,8 @@ namespace MedusaHorror.Player
                     selected = _input != null && _input.RunHeld ? 2 : 1;
             }
             CurrentClip = ClipNames[selected];
-            bool newSwing = _lastSwing != _melee.SwingCount;
-            _lastSwing = _melee.SwingCount;
+
+
             float total = 0;
             for (int i = 0; i < _players.Length; i++)
             {
@@ -93,10 +93,15 @@ namespace MedusaHorror.Player
                     float length = _players[i].GetAnimationClip().length;
                     _players[i].SetTime(_clock % Mathf.Max(length, 0.01f));
                 }
-                // 攻击起始/武器互换时立即采用该片段的起始姿势，其余以约60毫秒融合。
-                _weights[i] = _initial || newSwing || _loadout.IsSwitching
-                    ? (i == selected ? 1f : 0f)
-                    : Mathf.MoveTowards(_weights[i], i == selected ? 1f : 0f, dt * 18f);
+                // 攻击与回收保留短暂混合，换武器在最低点切换握姿。
+                // 进入收招后提前融合步态，避免后摇结束时腕部弹回。
+                float locomotion=selected>=11?Mathf.SmoothStep(0,1,Mathf.InverseLerp(.28f,.85f,phase)):0;
+                int moving=_controller!=null && Vector3.ProjectOnPlane(_controller.velocity,Vector3.up).sqrMagnitude>.0144f
+                    ? (_input!=null && _input.RunHeld?2:1):0;
+                float target=i==selected?1-locomotion:i==moving?locomotion:0;
+                bool swap=_loadout.IsSwitching && _loadout.SwitchHasSwapped && _loadout.SwitchElapsed<.7f+dt;
+                float rate=selected>=3 && selected<=5?32f:14f;
+                _weights[i]=_initial || swap?target:Mathf.MoveTowards(_weights[i],target,dt*rate);
                 total += _weights[i];
             }
             for (int i = 0; i < _players.Length; i++) _mixer.SetInputWeight(i, _weights[i] / Mathf.Max(0.001f, total));

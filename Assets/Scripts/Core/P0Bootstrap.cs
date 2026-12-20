@@ -389,7 +389,7 @@ namespace MedusaHorror.Core
             if (LevelObjective.Active != null) return;
             var root = new GameObject("LevelObjectiveRuntime");
             var objective = root.AddComponent<LevelObjective>();
-            objective.objectiveTitle = "寻找出路 · 搜寻五件线索，打开北侧通道";
+            objective.objectiveTitle = "寻找出路 · 搜寻五件线索，恢复供电";
 
             var spots = new (string label, Vector3 pos)[]
             {

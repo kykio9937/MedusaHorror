@@ -58,8 +58,14 @@ namespace MedusaHorror.Gameplay
         // 放在 LateUpdate：确保 InputReader.Update 已经算完当帧的 InteractPressed
         void LateUpdate()
         {
+#if UNITY_EDITOR
+            IsolationSmoke.AimForTest();
+#endif
             target = InputReader.blocked ? null : FindTarget();
 
+#if UNITY_EDITOR
+            if(InputReader.debugOverrideEnabled && input && input.InteractPressed)Debug.Log("AIM found "+target);
+#endif
             bool item = target is W1ObjectivePickup;
             bool show = target != null && hintText != null;
             if (hintText != null)
@@ -100,14 +106,35 @@ namespace MedusaHorror.Gameplay
                 if (c == null) continue;
                 var d = c.GetComponentInParent<IInteractable>();
                 if (d == null || !d.CanInteract) continue;
-                if (d is W1ObjectivePickup)
+                if (d is W1ObjectivePickup || d is IsolationConsole || d is FacilityDoor)
                 {
-                    var camera=Camera.main;if(camera==null)continue;
-                    var ray=camera.ViewportPointToRay(new Vector3(0.5f,0.5f,0));
-                    // A small angular tolerance keeps tiny models usable with the third-person reticle.
-                    var aimBounds=c.bounds;aimBounds.Expand(0.12f);
-                    if(!aimBounds.IntersectRay(ray))continue;
-                    if(!HasLineOfSight(camera.transform.position,c,d))continue;
+                    var cam=Camera.main;
+                    if(!cam)continue;
+                    var delta=c.bounds.center-cam.transform.position;
+                    var ray=new Ray(cam.transform.position,cam.transform.forward);
+                    var bounds=c.bounds;
+                    bounds.Expand(.15f);
+                    if(!bounds.IntersectRay(ray))continue;
+                    float distance=Vector3.Distance(origin,c.ClosestPoint(origin));
+                    if(distance>reach)continue;
+                    bool hidden=false;
+                    foreach(var h in Physics.RaycastAll(ray.origin,delta.normalized,delta.magnitude-.015f,~0,QueryTriggerInteraction.Ignore)){
+                        if(h.transform.IsChildOf(transform)||h.collider.GetComponentInParent<IInteractable>()==d)continue;
+                        hidden=true;
+#if UNITY_EDITOR
+                        if(InputReader.debugOverrideEnabled && input.InteractPressed)Debug.Log("OCCLUDER "+h.collider.name+" "+h.point);
+#endif
+                        break;
+                    }
+                    if(!hidden){
+                        if(d is FacilityDoor){
+                            float score=Vector3.Distance(origin,c.bounds.center);
+                            if(score<bestDist){best=d;bestDist=score;}
+                            continue;
+                        }
+                        return d;
+                    }
+                    continue;
                 }
                 Vector3 to = c.bounds.center - origin;
                 to.y = 0f;

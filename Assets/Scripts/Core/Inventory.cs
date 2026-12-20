@@ -70,7 +70,7 @@ namespace MedusaHorror.Core
             SaveSystem.Save();Notify();
         }
 
-        static void Notify()
+        internal static void Notify()
         {
             var h = Changed;
             if (h != null) h();
