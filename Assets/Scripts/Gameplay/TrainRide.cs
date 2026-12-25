@@ -305,7 +305,7 @@ namespace MedusaHorror.Gameplay
             int refund=TransitJourney.Cancel();
             CheckpointSystem.Capture("返回站台 · 行程已取消");
             UI.StoryBanner.Show("返回站台",refund>0?"本次车票已取消，退回 "+refund+" 信用点。":"已返回站台，可重新选择目的地。",4);
-            StationExperience.ShowObjective();
+            if(NeonExperience.Instance)NeonExperience.Instance.ShowObjective();else StationExperience.ShowObjective();
             AudioDirector.Instance?.Play(SfxId.DoorClose, 0.7f, 1f);
         }
 
@@ -412,7 +412,7 @@ namespace MedusaHorror.Gameplay
             if (Riding && !_arriving)
             {
                 if(!_relayFault)_rideTime += Time.deltaTime;
-                if(_rideTime>=4&&!SaveSystem.Data.trainRelayRestored&&nextScene!=CampaignRoute.City)
+                if(_rideTime>=4&&!SaveSystem.Data.trainRelayRestored&&nextScene!=CampaignRoute.City&&nextScene!=CampaignRoute.Station)
                 {
                     if(!_relayFault)
                     {
@@ -442,6 +442,7 @@ namespace MedusaHorror.Gameplay
         {
             get
             {
+                if(gameObject.scene.name=="W4_NeonStreet")return "空轨登车 · 中转站免费 / 城际 200 信用点";
                 return TrainRide.Instance != null && TrainRide.Instance.Riding ? "列车 · 已在车上" : "列车 · 选择目的地（单程 " + TransitJourney.TicketPrice + " 信用点）";
             }
         }

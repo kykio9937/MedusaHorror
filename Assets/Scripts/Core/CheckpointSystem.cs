@@ -60,7 +60,10 @@ namespace MedusaHorror.Core
                 clues=scene==CampaignRoute.Trial?UnityEngine.Object.FindObjectsOfType<W1ObjectivePickup>(true).Where(p=>!p.gameObject.activeSelf).Select(p=>p.label).ToArray():new string[0],
                 exploration=HospitalExploration.Found.ToArray(),bossDefeated=scene==CampaignRoute.Trial&&ExitPortal.BossDefeated};
             // 车厢运行时生成；读档回到有物理地面的站台，凭已保存车票继续，不恢复到空中。
-            if(scene==CampaignRoute.Station&&TrainRide.Instance!=null&&TrainRide.Instance.Riding)
+            if(scene=="W4_NeonStreet")
+                foreach(var lift in UnityEngine.Object.FindObjectsOfType<SkyportLift>())
+                    if(lift.Moving)r.position=lift.Landing;
+            if((scene==CampaignRoute.Station||scene=="W4_NeonStreet")&&TrainRide.Instance!=null&&TrainRide.Instance.Riding)
             {r.position=TrainRide.Instance.StationReturn;r.label="列车行程 · 返回站台后凭票继续";}
             var loadout=player.GetComponent<WeaponLoadout>();
             var layout=UnityEngine.Object.FindObjectOfType<FortressLayout>();if(layout!=null)r.layoutRevision=layout.revision;
@@ -118,7 +121,10 @@ namespace MedusaHorror.Core
                         pos=hit.position+Vector3.up*.1f;
                     cc.enabled=false;
                     hero.transform.position=pos;
-                    hero.SetYaw(180);
+                    if(IsolationRoute.Active) IsolationRoute.Active.RestoreAccess(2);
+                    Vector3 look=target.transform.position-pos;
+                    look.y=0;
+                    if(look.sqrMagnitude>.01f)hero.SetYaw(Quaternion.LookRotation(look).eulerAngles.y);
                     cc.enabled=true;
                 }
             }
@@ -127,6 +133,17 @@ namespace MedusaHorror.Core
             var player=UnityEngine.Object.FindObjectOfType<ThirdPersonController>();if(player==null)return false;
             var layout=UnityEngine.Object.FindObjectOfType<FortressLayout>();
             var restoredPosition=layout!=null?layout.ResolveCheckpoint(r.position,r.layoutRevision):r.position;
+            if(r.scene=="W4_NeonStreet" && restoredPosition.z< -126)
+            {
+                // 旧版站台已后移。只迁移不再有可走地面的存档，并保留所在楼层。
+                bool upper=restoredPosition.y>=16;
+                if(!UnityEngine.AI.NavMesh.SamplePosition(restoredPosition,out var safe,1.6f,UnityEngine.AI.NavMesh.AllAreas)
+                    || (safe.position.y>=16)!=upper || restoredPosition.y<0)
+                {
+                    var lift=UnityEngine.Object.FindObjectsOfType<SkyportLift>().FirstOrDefault(l=>l.upper==upper);
+                    restoredPosition=lift?lift.Landing:new Vector3(0,1.2f,-132);
+                }
+            }
             if(IsolationRoute.Active){
                 var route=IsolationRoute.Active;
                 if(restoredPosition.x>240)restoredPosition=route.nodes[6].position;

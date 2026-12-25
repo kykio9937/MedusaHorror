@@ -108,7 +108,17 @@ namespace MedusaHorror.UI
             string world=UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             if(world=="W4_NeonStreet" || world=="W5_AlienGate" || world=="W2_Stronghold")
             {
-                if(world=="W4_NeonStreet")_sb.AppendLine("霓虹街区 · 自由探索，交通接入点可返程");
+                if(world=="W4_NeonStreet")
+                {
+                    var area=LevelMinimap.Instance?.CurrentArea;
+                    if(TrainRide.Instance&&TrainRide.Instance.Riding)
+                        _sb.AppendLine(TrainRide.Instance.RelayFault?"配电故障 · 靠近配电箱按 F 检修":"空轨行驶中 · 等待到站");
+                    else if(SkyportLift.Active)_sb.AppendLine(SkyportLift.Active.upper?"下行 · 前往街区":"上行 · 前往空轨站台");
+                    else if(area=="空轨站台 · 登车口")_sb.AppendLine("按 F 选站 · 中转站免费\n堡垒 / 异星 200 信用点");
+                    else if(area=="南港航站楼 · 空轨站台")_sb.AppendLine("沿地灯到登车口按 F 选站\n接驳免费 · 城际 200 · 电梯下楼");
+                    else if(area=="南港航站楼 · 到达厅")_sb.AppendLine("沿蓝色灯带至电梯 · 按 F 上楼");
+                    else _sb.AppendLine("自由探索 · 沿南港大道乘电梯到空轨站");
+                }
                 if(world=="W5_AlienGate")_sb.AppendLine("异星探索 · 留意补给，可调查星门或撤离");
                 _text.text=_sb.ToString();
                 _canvas.gameObject.SetActive(true);

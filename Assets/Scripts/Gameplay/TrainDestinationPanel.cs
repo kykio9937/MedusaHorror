@@ -13,6 +13,8 @@ namespace MedusaHorror.Gameplay
         Vector3 _return;
         int _fare;
         bool _chosen, _returnOnly;
+        bool Skyport=>gameObject.scene.name=="W4_NeonStreet";
+        string FirstStop=>_returnOnly?CampaignRoute.City:Skyport?CampaignRoute.Station:"W4_NeonStreet";
         Text _feedback;
         public static bool IsOpen => _instance != null;
         public static void Open(Vector3 stationReturn, int fare, bool returnOnly=false)
@@ -39,8 +41,8 @@ namespace MedusaHorror.Gameplay
             var panel = new GameObject("Destinations", typeof(RectTransform), typeof(Image)); panel.transform.SetParent(go.transform, false);
             var rt = panel.GetComponent<RectTransform>(); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.sizeDelta = new Vector2(800, 580);
             panel.GetComponent<Image>().color = new Color(0.025f, 0.06f, 0.075f, 0.98f);
-            Label(rt,_returnOnly?"城际中转站 · 返程售票":"城际中转站 · 远行线路", 32, new Vector2(0, 230), new Vector2(720, 50));
-            _feedback=Label(rt,"余额 "+Wallet.Coins+" 信用点 · 所有线路单程 "+_fare+" 信用点",22,new Vector2(0,174),new Vector2(740,60));
+            Label(rt,Skyport?"南港航站楼 · 空轨出发":_returnOnly?"城际中转站 · 返程售票":"城际中转站 · 远行线路", 32, new Vector2(0, 230), new Vector2(720, 50));
+            _feedback=Label(rt,"余额 "+Wallet.Coins+" 信用点 · 城际单程 "+_fare+" 信用点",22,new Vector2(0,174),new Vector2(740,60));
             if(TransitJourney.HasTicket)
             {
                 _feedback.text="已持有前往「"+SceneLoader.DisplayName(TransitJourney.Destination)+"」的车票\n继续乘车不再扣费；取消车票退回原票款。";
@@ -50,11 +52,11 @@ namespace MedusaHorror.Gameplay
             else if(_returnOnly) Button(rt,"1 · 返回荒原堡垒 · "+_fare+" 信用点",0,()=>Select(CampaignRoute.City));
             else
             {
-                Button(rt,"1 · 霓虹街区 · "+_fare+"信用点（推荐首站）",70,()=>Select("W4_NeonStreet"));
+                Button(rt,Skyport?"1 · 中转站接驳 · 免费":"1 · 霓虹街区 · "+_fare+"信用点（推荐首站）",70,()=>Select(FirstStop));
                 Button(rt,"2 · 异星之门 · "+_fare+"信用点",0,()=>Select("W5_AlienGate"));
                 Button(rt,"3 · 荒原堡垒 · "+_fare+"信用点",-70,()=>Select(CampaignRoute.City));
             }
-            Label(rt,_returnOnly?"确认车票后登车，返回荒原同样收取单程票价。":"霓虹：补给与城市探索  /  异星：深入未知区域\n车程中留意广播；撤回站台可退票。",19,new Vector2(0,-148),new Vector2(740,65));
+            Label(rt,Skyport?"异星航线收到三短一长的求救信号，来源仍未确认。\n可直接登车，也可先回街区补给。":_returnOnly?"确认车票后登车，返回荒原同样收取单程票价。":"霓虹：补给与城市探索  /  异星：深入未知区域\n车程中留意广播；撤回站台可退票。",19,new Vector2(0,-148),new Vector2(740,65));
             Button(rt,"关闭 / Esc",-230,Close);
             MenuTheme.Apply(rt);
         }
@@ -76,7 +78,7 @@ namespace MedusaHorror.Gameplay
             if(_chosen || (_returnOnly && destination!=CampaignRoute.City))return;
             if(TransitJourney.HasTicket){Message("已有未完成车票，请先继续或取消。");return;}
             if(!TransitJourney.CanDepart(destination,out var reason)){Message(reason);return;}
-            int fare=TransitJourney.TicketPrice;
+            int fare=TransitJourney.Price(destination);
             if(!Wallet.CanAfford(fare)){Message("信用点不足 · 需要 "+fare+"，当前 "+Wallet.Coins+"。探索站台获取信用点后再来购票。");return;}
             if(FindObjectOfType<PlayerPetrify>()==null){Message("无法登车，请关闭后重试。");return;}
             var train=TrainRide.Ensure(_return);
@@ -97,13 +99,13 @@ namespace MedusaHorror.Gameplay
         public void CancelTicket()
         {
             if(_chosen||!TransitJourney.HasTicket)return;
-            _chosen=true;int refund=TransitJourney.Cancel();Close();CheckpointSystem.Capture("站台退票");LootToast.Show("车票已取消 · 退回 "+refund+" 信用点");StationExperience.ShowObjective();
+            _chosen=true;int refund=TransitJourney.Cancel();Close();CheckpointSystem.Capture("站台退票");LootToast.Show("车票已取消 · 退回 "+refund+" 信用点");if(Skyport)NeonExperience.Instance?.ShowObjective();else StationExperience.ShowObjective();
         }
         public void Close() { _input.Close();if(_instance==this)_instance=null;Destroy(gameObject); }
         void Update()
         {
             if (InteractionPanelInput.Pressed(KeyCode.Escape)) Close();
-            else if (InteractionPanelInput.Pressed(KeyCode.Alpha1)){if(TransitJourney.HasTicket)Resume();else Select(_returnOnly?CampaignRoute.City:"W4_NeonStreet");}
+            else if (InteractionPanelInput.Pressed(KeyCode.Alpha1)){if(TransitJourney.HasTicket)Resume();else Select(FirstStop);}
             else if (InteractionPanelInput.Pressed(KeyCode.Alpha2)){if(TransitJourney.HasTicket)CancelTicket();else if(!_returnOnly)Select("W5_AlienGate");}
             else if (InteractionPanelInput.Pressed(KeyCode.Alpha3)) Select(CampaignRoute.City);
         }

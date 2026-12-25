@@ -30,7 +30,7 @@ namespace MedusaHorror.Gameplay
         readonly List<Button> _buyButtons=new List<Button>();
         readonly MedusaHorror.UI.InteractionPanelInput _panelInput = new MedusaHorror.UI.InteractionPanelInput();
 
-        public string Hint { get { return shopName + " · 按 F 进店"; } }
+        public string Hint { get { return shopName + " · 查看商品"; } }
         public bool CanInteract { get { return !_open && !MedusaHorror.UI.InteractionPanelInput.GameplayBlocked; } }
         public bool IsOpen { get { return _open; } }
         public int GoodsCount { get { return _goods.Count; } }
@@ -114,6 +114,7 @@ namespace MedusaHorror.Gameplay
         {
             if (index < 0 || index >= _goods.Count) return false;
             var g = _goods[index];
+            if (g.id=="w_ed2"&&!Owned("w_ed1")) { LootToast.Show("请先安装刃口强化 I"); return false; }
             if (Owned(g.id)) { LootToast.Show("「" + g.name + "」已经装上了。"); return false; }
             int price = Pricing.Apply(g.price);
             if (!Wallet.CanAfford(price)) { LootToast.Show("信用点不够，还差 " + (price - Wallet.Coins)); return false; }
@@ -156,7 +157,7 @@ namespace MedusaHorror.Gameplay
             {
                 var g = _goods[i];
                 int price = Pricing.Apply(g.price);
-                string state = Owned(g.id) ? "已装备" : price + " 信用点";
+                string state = g.id=="w_ed2"&&!Owned("w_ed1")?"需刃口强化 I":Owned(g.id) ? "已装备" : price + " 信用点";
                 sb.AppendLine("[" + (i + 1) + "] " + g.name + " — " + g.desc + " · " + state);
             }
             sb.AppendLine();
@@ -165,7 +166,7 @@ namespace MedusaHorror.Gameplay
             for(int i=0;i<_buyButtons.Count;i++)
             {
                 var g=_goods[i];bool owned=Owned(g.id);
-                _buyButtons[i].interactable=!owned&&Wallet.CanAfford(Pricing.Apply(g.price));
+                _buyButtons[i].interactable=!owned&&(g.id!="w_ed2"||Owned("w_ed1"))&&Wallet.CanAfford(Pricing.Apply(g.price));
                 _buyButtons[i].GetComponentInChildren<Text>().text=owned?g.name+" · 已装备":"["+(i+1)+"] 购买 "+g.name+" · "+Pricing.Apply(g.price)+"信用点";
             }
         }

@@ -46,6 +46,13 @@ public class ChapterSmoke : MonoBehaviour
         var s=FortressSiege.Instance;
         var d=SaveSystem.Data;
         if(!s || !CheckpointSystem.Capture("攻城前"))yield break;
+        if(s.CanPrepare)s.Prepare();
+        if(!s.Preparing){Debug.LogError("[Battle] 无法进入备战");yield break;}
+        float seconds=d.siegeSeconds;
+        Debug.Log("[Battle] preparing="+seconds);
+        float deadline=Time.realtimeSinceStartup+seconds+20;
+        while(s.Preparing && Time.realtimeSinceStartup<deadline)yield return null;
+        if(!s.Fighting || d.siegeSeconds>0){Debug.LogError("[Battle] 备战未正常结束");yield break;}
         for(int w=0;w<3;w++)
         {
             float until=Time.realtimeSinceStartup+35;
@@ -98,6 +105,7 @@ public class ChapterSmoke : MonoBehaviour
     IEnumerator Start()
     {
         Application.runInBackground=true;
+        Application.targetFrameRate=60;
         yield return new WaitForSecondsRealtime(1);
         string folder=System.IO.Path.GetDirectoryName(Application.dataPath);
         ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder,"Home.png"));
@@ -124,8 +132,17 @@ public class ChapterSmoke : MonoBehaviour
             var hero=FindObjectOfType<MedusaHorror.Player.ThirdPersonController>();
             var scene=SceneManager.GetActiveScene().name;
             var d=SaveSystem.Data;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder,"Scene"+i+".png"));
             bool ok=SaveSystem.DemoActive && d!=original && hero!=null && scene==(i<2?"W1_Hospital":i<5?"W2_Stronghold":i==5?"W3_Subway":"W4_NeonStreet") && d.level==new[]{1,5,10,15,15,20,20}[i] && CheckpointSystem.HasCheckpoint;
-            if(i==1)ok &= hero.transform.position.y>7 && MedusaHorror.Gameplay.W1ObjectiveState.Complete;
+            if(i==1)
+            {
+                var route=IsolationRoute.Active;
+                bool ready=hero && route && route.boss && route.Zone==2 && route.Access==2 &&
+                    W1ObjectiveState.Complete && Vector3.Distance(hero.transform.position,route.nodes[6].position)<3.5f &&
+                    Physics.Raycast(hero.transform.position+Vector3.up*.3f,Vector3.down,1.2f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                Debug.Log("[Duel] ready="+ready+" access="+route?.Access+" clues="+W1ObjectiveState.Count);
+                ok &= ready;
+            }
             if(i==4)ok &= d.wanderer && d.fortressOutcome==3;
             Debug.Log("[CHAPTER] "+i+" ok="+ok+" "+scene+" pos="+hero.transform.position+" hp="+d.health+" level="+d.level+" cp="+CheckpointSystem.HasCheckpoint);
             if(!SaveSystem.DemoActive){Application.Quit(4);yield break;}

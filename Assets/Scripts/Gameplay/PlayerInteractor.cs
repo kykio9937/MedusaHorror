@@ -141,6 +141,9 @@ namespace MedusaHorror.Gameplay
                 if (to.sqrMagnitude > 0.01f && Vector3.Dot(fwd, to.normalized) < facingDot) continue;
                 if (!HasLineOfSight(origin, c, d)) continue;
                 float dist = Vector3.Distance(origin,c.ClosestPoint(origin));
+                // 公寓里床沿、收纳箱和接驳机距离很近，优先响应正前方的物件。
+                if (gameObject.scene.name == "W4_NeonStreet" && c.GetComponentInParent<HouseBuildMode>() && to.sqrMagnitude > .01f)
+                    dist += 1.6f * (1f - Vector3.Dot(fwd, to.normalized));
                 if (dist < bestDist) { bestDist = dist; best = d; }
             }
             return best;

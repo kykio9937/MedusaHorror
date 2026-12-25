@@ -7,13 +7,17 @@ namespace MedusaHorror.Gameplay
     public static class TransitJourney
     {
         public const int TicketPrice = 200;
-        public static bool ValidDestination(string destination)=>destination=="W4_NeonStreet"||destination=="W5_AlienGate"||destination==CampaignRoute.City;
+        public static int Price(string destination)=>destination==CampaignRoute.Station?0:TicketPrice;
+        public static bool ValidDestination(string destination)=>destination==CampaignRoute.Station||destination=="W4_NeonStreet"||destination=="W5_AlienGate"||destination==CampaignRoute.City;
         public static bool HasTicket=>ValidDestination(SaveSystem.Data.trainDestination);
         public static string Destination=>SaveSystem.Data.trainDestination;
         public static bool CanDepart(string destination,out string reason)
         {
             reason="";
             if(!ValidDestination(destination)){reason="请选择有效目的地";return false;}
+            bool skyport=UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="W4_NeonStreet";
+            if((!skyport&&destination==CampaignRoute.Station)||(skyport&&destination=="W4_NeonStreet")){reason="本站无需购票";return false;}
+            if(destination==CampaignRoute.Station)return true;
             if(destination!=CampaignRoute.City&&Progression.Level<CampaignRoute.StationLevel){reason="远行需要达到20级";return false;}
             if(destination==CampaignRoute.City)return true;
             return CampaignRoute.CanTravel(CampaignRoute.Station,destination,out reason);
@@ -21,11 +25,11 @@ namespace MedusaHorror.Gameplay
         public static bool Purchase(string destination,int fare)
         {
             if(HasTicket||!CanDepart(destination,out var reason))return false;
-            int price=TicketPrice;
+            int price=Price(destination);
             if(!Wallet.CanAfford(price))return false;
             var data=SaveSystem.Data;
             data.trainDestination=destination;data.trainFare=price;data.trainRelayInspected=false;data.trainRelayRestored=false;
-            if(!Wallet.Spend(price)){Clear();return false;}
+            if(price>0&&!Wallet.Spend(price)){Clear();return false;}
             SaveSystem.Save();return true;
         }
         public static int Cancel()

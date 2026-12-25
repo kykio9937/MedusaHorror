@@ -18,7 +18,7 @@ namespace MedusaHorror.Gameplay
 
         bool _ready;
         readonly List<Monster> _roamers = new List<Monster>();
-        readonly float[] _respawnAt = new float[2];
+        readonly float[] _respawnAt = new float[4];
         public static bool RelaysDone => (SaveSystem.Data.neonRelayMask & 3) == 3;
         public static bool GuardsDone => (SaveSystem.Data.neonGuardMask & 7) == 7;
         public static bool ReadyToClaim => SaveSystem.Data.neonContractAccepted && RelaysDone && GuardsDone;
@@ -39,9 +39,12 @@ namespace MedusaHorror.Gameplay
             AddPoint(3,"巡防应急补给",new Vector3(-21,1,-51),"Transit/RelayTerminal");
             AddPoint(4,"旧街补给箱",new Vector3(-3,1,-30),"Transit/RelayTerminal");
             AddPoint(5,"北侧遗留补给",new Vector3(-12,1,-2),"Transit/RelayTerminal");
-            _roamers.Add(null);_roamers.Add(null);
+            AddPoint(6,"西市配送柜",new Vector3(-77,1,-32),"Transit/RelayTerminal");
+            AddPoint(7,"北环急救柜",new Vector3(-39,1,48),"Transit/RelayTerminal");
+            AddPoint(8,"东码头储水柜",new Vector3(54,1,16),"Transit/RelayTerminal");
+            for(int i=0;i<_respawnAt.Length;i++)_roamers.Add(null);
             _ready=true;RebuildGuards();ShowObjective();
-            StoryBanner.Show("霓虹街区 · 自由探索","这里可以自由探索、搜集补给、整备或撤离。北侧街巷有污染体；联络台提供可选委托，不影响任何出口。所有列车单程200信用点。",7);
+            if(!FindObjectOfType<NeonTrainArrival>())StoryBanner.Show("霓虹街区 · 自由探索","这里可以自由探索、搜集补给、整备或撤离。北侧街巷有污染体；联络台提供可选委托，不影响任何出口。南港空轨可直达异星或堡垒，单程200信用点。",7);
         }
         void AddPoint(int id,string label,Vector3 desired,string resource)
         {
@@ -78,8 +81,8 @@ namespace MedusaHorror.Gameplay
                         "出发前可取旁边的巡防应急补给，内有200信用点，每份存档只能领取一次。返程车票也要200信用点，请预留费用。"};
                 else if(ReadyToClaim&&!data.neonContractClaimed)
                     lines=new[]{"污染信号已切断，商户可以恢复供电。记录显示信号并不来自城市，而是从异星接入线路传来。",
-                        "报酬已准备好。接下来可以在黑刃工坊或义体门诊整备，再返回列车中转站，购票前往异星之门。"};
-                else lines=new[]{data.neonContractClaimed?"感谢支援。异星之门的线路值得调查；所有列车单程200信用点。商店、公寓和应急补给仍可查看。":CurrentObjective(),"这里随时可以查看委托和保存检查点。调查与击败的目标会保留，无需从头重做。"};
+                        "报酬已准备好。接下来可以在黑刃工坊或义体门诊整备，再前往南港航站楼，购票前往异星之门。"};
+                else lines=new[]{data.neonContractClaimed?"感谢支援。异星之门的线路值得调查；南港空轨可直达异星或堡垒，单程200信用点。商店、公寓和应急补给仍可查看。":CurrentObjective(),"这里随时可以查看委托和保存检查点。调查与击败的目标会保留，无需从头重做。"};
                 DialogueSystem.Ensure().Play("霓虹街区 · 联络员",lines,()=>{
                     data.neonContractAccepted=true;
                     if(ReadyToClaim&&!data.neonContractClaimed)
@@ -96,6 +99,16 @@ namespace MedusaHorror.Gameplay
                 SaveSystem.Data.neonEmergencySupplyTaken=true;Wallet.Add(200);SaveSystem.Save();
                 CheckpointSystem.Capture("巡防应急补给");LootToast.Show("应急补给 · +200信用点 · 请预留返程车费");return;
             }
+            if(id>=6&&id<=8)
+            {
+                int flag=1<<(id-4);
+                if((SaveSystem.Data.neonScavengeMask&flag)!=0){LootToast.Show("柜内已空");return;}
+                SaveSystem.Data.neonScavengeMask|=flag;
+                string item=id==6?"口粮":id==7?"急救包":"净水";
+                Inventory.Add(id==6?"supply_food":id==7?"supply_medkit":"supply_water",item,id==7?1:2,"在背包中使用恢复状态","消耗");
+                StoryBanner.Show(item+(id==7?" ×1":" ×2"),id==6?"配送单：北环医护站已停电，药品暂存北环急救柜。":id==7?"值班记录：求救声每隔七分钟重复一次。最后一辆送水车去了东码头。":"船员留言：三短一长。那是异星先遣队的呼号，南港应该还留着录音。",5);
+                return;
+            }
             if(id==4||id==5)
             {
                 int supplyBit=1<<(id-4);
@@ -111,6 +124,20 @@ namespace MedusaHorror.Gameplay
             StoryBanner.Show("终端记录",id==1?"西侧断电后，求援声还在响。它借用了备用线路。":"北侧接收记录里有三短一长的脉冲。发信端在异星线路上。",5);
             RebuildGuards();CheckpointSystem.Capture("街区信号调查");ShowObjective();
         }
+        public GameObject infectedModel;
+        public RuntimeAnimatorController infectedMotion;
+        void PrepareBody(GameObject go)
+        {
+            if(!infectedModel||!infectedMotion)return;
+            var model=Instantiate(infectedModel,go.transform,false);
+            var actor=model.GetComponentInChildren<Animator>();
+            actor.runtimeAnimatorController=infectedMotion;
+            actor.applyRootMotion=false;
+            foreach(var c in model.GetComponentsInChildren<Collider>())c.enabled=false;
+            var body=go.AddComponent<CapsuleCollider>();
+            body.isTrigger=true;body.center=Vector3.up*.95f;body.height=1.9f;body.radius=.53f;
+            model.AddComponent<NeonInfectedMotion>().actor=actor;
+        }
         void RebuildGuards()
         {
             if(!RelaysDone||SaveSystem.Data.neonContractClaimed||Guards.Count>0)return;
@@ -120,6 +147,7 @@ namespace MedusaHorror.Gameplay
                 if(!FindFloor(new Vector3(-21+i*3,1,-2),out var floor))
                 {Debug.LogError("霓虹污染体缺少导航地面："+i);continue;}
                 var go=new GameObject("NeonPollutedGuard_"+i);go.SetActive(false);go.transform.SetParent(transform,false);go.transform.position=floor;
+                PrepareBody(go);
                 var monster=go.AddComponent<Monster>();monster.displayName=i==2?"脉冲污染体 · 核心":"脉冲污染体";
                 monster.maxHealth=i==2?210:110;monster.detectRange=13;monster.loseRange=24;
                 monster.chaseSpeed=i==2?2.4f:3.1f;monster.damage=i==2?14:9;monster.attackInterval=i==2?2.6f:2;
@@ -165,9 +193,9 @@ namespace MedusaHorror.Gameplay
         {
             if(InputReader.blocked||(GameFlow.Instance!=null&&!GameFlow.Instance.IsRunning))return;
             var player=PlayerRef.Transform;if(player==null)return;
-            for(int i=0;i<2;i++)
+            for(int i=0;i<_respawnAt.Length;i++)
             {
-                var home=i==0?new Vector3(-3,1,-30):new Vector3(-9,1,-2);
+                var home=i switch {0=>new Vector3(2,1,-34),1=>new Vector3(-5,1,6),2=>new Vector3(-72,1,-28),_=>new Vector3(48,1,12)};
                 if(_roamers[i]!=null)continue;
                 if(_respawnAt[i]==0)_respawnAt[i]=Time.time+3;
                 if(Time.time<_respawnAt[i])continue;
@@ -175,6 +203,7 @@ namespace MedusaHorror.Gameplay
                 if(distance<16||distance>55)continue; // 不在玩家眼前补刷。
                 if(!FindFloor(home,out var floor))continue;
                 var go=new GameObject("NeonRoamer_"+i);go.SetActive(false);go.transform.SetParent(transform,false);go.transform.position=floor;
+                PrepareBody(go);
                 var monster=go.AddComponent<Monster>();monster.displayName="街巷污染体";monster.maxHealth=95;monster.detectRange=11;monster.loseRange=19;monster.coinReward=40;monster.xpReward=30;
                 monster.respectWalls=true;
                 int roamerId=i;monster.Died+=dead=>_respawnAt[roamerId]=Time.time+90;
@@ -189,7 +218,7 @@ namespace MedusaHorror.Gameplay
         public string Hint=>label+(id==0?" · 可选委托 / 保存进度":id>=3?" · 领取补给":" · 读取记录");
         public bool CanInteract=>NeonExperience.Instance!=null&&!InteractionPanelInput.GameplayBlocked;
         public bool IsCurrentTarget=>id==0?(SaveSystem.Data.neonContractAccepted&&NeonExperience.ReadyToClaim&&!SaveSystem.Data.neonContractClaimed):id>=3?false:SaveSystem.Data.neonContractAccepted&&(SaveSystem.Data.neonRelayMask&(1<<(id-1)))==0;
-        public bool HasSupply=>id==3?!SaveSystem.Data.neonEmergencySupplyTaken:(id==4||id==5)&&(SaveSystem.Data.neonScavengeMask&(1<<(id-4)))==0;
+        public bool HasSupply=>id==3?!SaveSystem.Data.neonEmergencySupplyTaken:(id>=4&&id<=8)&&(SaveSystem.Data.neonScavengeMask&(1<<(id-4)))==0;
         public void Interact(){if(CanInteract)NeonExperience.Instance.Interact(id);}
     }
     // 污染体停留在北侧危险区域，不把敌人带入商店与出生区。

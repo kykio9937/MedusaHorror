@@ -93,8 +93,16 @@ namespace MedusaHorror.Gameplay
     {
         IEnumerator Start()
         {
-            while(SceneLoader.IsLoading)yield return null;yield return new WaitForSeconds(1);
-            StoryBanner.Show("霓虹站 · 抵达", "自由探索与生存。可以先整备，也可直接探索或撤离；联络台提供可选支线。返回堡垒的列车也需200信用点，请预留返程费。",7);
+            while(SceneLoader.IsLoading)yield return null;
+            var upper=System.Array.Find(FindObjectsOfType<SkyportLift>(),lift=>lift.upper);
+            var player=FindObjectOfType<MedusaHorror.Player.ThirdPersonController>();
+            if(upper&&player&&!CheckpointSystem.Restoring){
+                var cc=player.GetComponent<CharacterController>();cc.enabled=false;
+                player.transform.position=upper.Landing+Vector3.forward*2;
+                player.SetYaw(180);player.ResetVerticalMotion();cc.enabled=true;
+            }
+            yield return new WaitForSeconds(1);
+            StoryBanner.Show("霓虹站 · 抵达", "按 F 乘电梯下楼，沿大道进入街区。异星线收到三短一长的求救信号，联络台可调查来源。",7);
         }
     }
 }
