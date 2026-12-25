@@ -22,12 +22,12 @@ namespace MedusaHorror.Gameplay
             if(piece>=0)
             {
                 int bit=1<<piece;if((d.rebuildSalvageMask&bit)!=0){LootToast.Show("这处组件已经回收");return;}
-                d.rebuildSalvageMask|=bit;Inventory.Add("rebuild_"+piece,piece==0?"相位线圈":piece==1?"能源电池":"控制芯片",1,"用于重建撤离传送门","任务");SaveSystem.Save();LootToast.Show("回收到传送组件（"+Count(d.rebuildSalvageMask)+"/3）");return;
+                d.rebuildSalvageMask|=bit;Inventory.AddPending("rebuild_"+piece,piece==0?"相位线圈":piece==1?"能源电池":"控制芯片",1,"用于重建撤离传送门","任务");SaveSystem.Save();Inventory.Notify();LootToast.Show("回收到传送组件（"+Count(d.rebuildSalvageMask)+"/3）");return;
             }
             if(d.fortressOutcome==4){SceneLoader.Load(CampaignRoute.Station);return;}
             if(d.rebuildSalvageMask!=7){LootToast.Show("需要3种组件：村庄药箱、北端终端、南端餐馆附近。进度 "+Count(d.rebuildSalvageMask)+"/3");return;}
             for(int i=0;i<3;i++)if(Inventory.Count("rebuild_"+i)<1){LootToast.Show("有组件不在背包中，请取回组件后再组装。");return;}
-            for(int i=0;i<3;i++)Inventory.Remove("rebuild_"+i,1);d.fortressOutcome=4;SaveSystem.Save();LootToast.Show("传送门重建完成，按 E 前往 W3。流浪者身份仍保留，前往新世界寻找归处。");
+            for(int i=0;i<3;i++)Inventory.RemovePending("rebuild_"+i,1);d.fortressOutcome=4;SaveSystem.Save();Inventory.Notify();LootToast.Show("传送门重建完成，按 F 前往 W3。流浪者身份仍保留，前往新世界寻找归处。");
         }
         static int Count(int n){int count=0;while(n>0){count+=n&1;n>>=1;}return count;}
     }

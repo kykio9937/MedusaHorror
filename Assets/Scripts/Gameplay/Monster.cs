@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.SceneManagement;
 using MedusaHorror.Core;
 using MedusaHorror.Player;
 
@@ -45,6 +46,7 @@ namespace MedusaHorror.Gameplay
         bool _dead;
         float _nextAttack;
         float _hitFlash;
+        Color _bodyTint = Color.white;
         float _bobPhase;
         float _staggerUntil;
         Transform _body;
@@ -102,7 +104,7 @@ namespace MedusaHorror.Gameplay
                     moveSpeed = 1.5f; chaseSpeed = 2.2f;
                     damage = 16f; attackRange = 2.8f; attackInterval = 2.6f;
                     xpReward = Mathf.Max(xpReward, 55f); coinReward = Mathf.Max(coinReward, 22);
-                    Tint(new Color(0.30f, 0.26f, 0.34f), new Color(1f, 0.35f, 0.15f));
+                    _bodyTint = new Color(0.30f, 0.26f, 0.34f);
                     break;
                 case Kind.Spitter:
                     if (displayName == "石行者") displayName = "酸蚀爬虫";
@@ -110,10 +112,10 @@ namespace MedusaHorror.Gameplay
                     moveSpeed = 2.6f; chaseSpeed = 4.2f;
                     damage = 7f; attackRange = 6.5f; attackInterval = 1.6f;
                     xpReward = Mathf.Max(xpReward, 26f); coinReward = Mathf.Max(coinReward, 10);
-                    Tint(new Color(0.22f, 0.32f, 0.28f), new Color(0.45f, 1f, 0.35f));
+                    _bodyTint = new Color(0.22f, 0.32f, 0.28f);
                     break;
                 default:
-                    Tint(new Color(0.26f, 0.24f, 0.28f), new Color(0.35f, 0.85f, 1f));
+                    _bodyTint = new Color(0.26f, 0.24f, 0.28f);
                     break;
             }
             Health = maxHealth;
@@ -199,20 +201,6 @@ namespace MedusaHorror.Gameplay
             return m;
         }
         void OnDestroy(){foreach(var material in _ownedMaterials)if(material!=null)Destroy(material);}
-
-        void Tint(Color body, Color eye)
-        {
-            if (_renderers == null) CacheRenderers();
-            for (int i = 0; i < _renderers.Length; i++)
-            {
-                var r = _renderers[i];
-                if (r == null) continue;
-                var m = r.sharedMaterial;
-                if (m == null) continue;
-                if (r.transform.name.StartsWith("Eye")) continue;
-                if (m.HasProperty("_Color")) m.color = body;
-            }
-        }
 
         void Update()
         {
@@ -359,14 +347,17 @@ namespace MedusaHorror.Gameplay
             _nextAttack = Time.time + attackInterval;
             GetComponentInChildren<CreatureAnimation>()?.Attack();
             var pz = player.GetComponentInParent<PlayerPetrify>();
-            if (pz != null && !pz.dead)
+            bool w1Petrify = SceneManager.GetActiveScene().name == CampaignRoute.Trial;
+            if (pz != null && pz.dead) return;
+            if (w1Petrify && pz != null)
             {
                 pz.ApplyImpact(damage);
-                player.GetComponentInParent<PlayerSurvival>()?.Damage(damage*.65f);
+
                 var audio = AudioDirector.Instance;
                 if (audio != null) audio.PlayAt(SfxId.PetrifyLoop, transform.position, 0.35f, 1.1f);
-                if (kind == Kind.Spitter) SpawnBolt(player.position);
             }
+            if (!pz || !pz.dead) player.GetComponentInParent<PlayerSurvival>()?.Damage(damage*.65f);
+            if (kind == Kind.Spitter) SpawnBolt(player.position);
             var cam = Camera.main;
             if (cam != null)
             {
@@ -393,6 +384,11 @@ namespace MedusaHorror.Gameplay
             Object.Destroy(go, 0.18f);
         }
 
+        internal void RestoreHealth(float value)
+        {
+            Health = Mathf.Clamp(value, 1, maxHealth);
+        }
+
         public void TakeDamage(float amount)
         {
             if (_dead || amount <= 0f) return;
@@ -412,7 +408,7 @@ namespace MedusaHorror.Gameplay
                 var r = _renderers[i];
                 if (r == null) continue;
                 r.GetPropertyBlock(_mpb);
-                var baseColor=respectWalls&&r.sharedMaterial!=null&&r.sharedMaterial.HasProperty(ColorId)?r.sharedMaterial.color:Color.white;
+                var baseColor = respectWalls && !r.transform.name.StartsWith("Eye") ? _bodyTint : Color.white;
                 _mpb.SetColor(ColorId, _hitFlash>0f?c:baseColor);
                 r.SetPropertyBlock(_mpb);
             }
@@ -437,11 +433,13 @@ namespace MedusaHorror.Gameplay
 
             SpawnDeathFx();
             var audio = AudioDirector.Instance;
-            if (audio != null) audio.PlayAt(SfxId.PetrifyBreak, transform.position, 0.7f, 0.9f);
+            if (audio != null) audio.PlayAt(SfxId.SlashHit, transform.position, 0.7f, 0.9f);
 
+            if (_agent && _agent.enabled) _agent.enabled=false;
+            foreach(var col in GetComponentsInChildren<Collider>()) col.enabled=false;
             var creature=GetComponentInChildren<CreatureAnimation>();
-            if(creature!=null){creature.Die();if(_agent!=null&&_agent.isOnNavMesh)_agent.isStopped=true;foreach(var col in GetComponents<Collider>())col.enabled=false;}
-            Destroy(gameObject, creature!=null?2f:0.05f);
+            if(creature) { creature.Die(); Destroy(gameObject,creature.DeathDuration+1f); }
+            else gameObject.AddComponent<FallenCreature>();
         }
 
         void SpawnDeathFx()
@@ -503,7 +501,7 @@ namespace MedusaHorror.Gameplay
             get
             {
                 if (_t != null) return _t;
-                var pz = Object.FindObjectOfType<PlayerPetrify>();
+                var pz = Object.FindObjectOfType<ThirdPersonController>();
                 if (pz != null) _t = pz.transform;
                 return _t;
             }

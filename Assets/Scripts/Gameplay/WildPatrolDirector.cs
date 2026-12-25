@@ -11,7 +11,7 @@ namespace MedusaHorror.Gameplay
         void Start()
         {
             var campfire=GameObject.Find("SquareCampfire");
-            _villageCenter=campfire!=null?campfire.transform.position:new Vector3(1207.8f,104.1f,1233.2f);
+            _villageCenter=campfire!=null?campfire.transform.position:new Vector3(1457.8f,104.1f,1233.2f);
         }
         void Update()
         {

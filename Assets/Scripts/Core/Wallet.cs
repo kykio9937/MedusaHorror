@@ -36,7 +36,7 @@ namespace MedusaHorror.Core
             return true;
         }
 
-        static void Notify()
+        internal static void Notify()
         {
             var h = Changed;
             if (h != null) h();

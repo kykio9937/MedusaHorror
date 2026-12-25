@@ -170,7 +170,7 @@ public static class RealisticFortressIntegration
         sb.AppendLine("移除缺失脚本="+missing+" 出生点="+player.transform.position);
         foreach(var point in UnityEngine.Object.FindObjectsOfType<WorldTravelPoint>())
         {var path=new NavMeshPath();NavMesh.CalculatePath(player.transform.position,point.transform.position,NavMesh.AllAreas,path);sb.AppendLine(point.destination+" "+path.status);if(path.status!=NavMeshPathStatus.PathComplete)throw new Exception("入口不连通");}
-        var village=Walk(new Vector3(1207.8f,104.1f,1225.2f));var villagePath=new NavMeshPath();NavMesh.CalculatePath(player.transform.position,village,NavMesh.AllAreas,villagePath);sb.AppendLine("堡垒到旧村庄 "+villagePath.status+" 转折点="+villagePath.corners.Length);
+        var village=Walk(MedusaHorror.Gameplay.VillageTrail.Safe);var villagePath=new NavMeshPath();NavMesh.CalculatePath(player.transform.position,village,NavMesh.AllAreas,villagePath);sb.AppendLine("堡垒到旧村庄 "+villagePath.status+" 转折点="+villagePath.corners.Length);
         if(villagePath.status!=NavMeshPathStatus.PathComplete)throw new Exception("堡垒到村庄广场旁未连通");
         sb.AppendLine("路径 "+string.Join(" -> ",villagePath.corners.Select(p=>p.ToString())));
         var gate=Walk(new Vector3(1127,106,1076));var toGate=new NavMeshPath();NavMesh.CalculatePath(player.transform.position,gate,NavMesh.AllAreas,toGate);sb.AppendLine("院内到城门外="+toGate.status+" "+string.Join(" -> ",toGate.corners.Select(p=>p.ToString())));

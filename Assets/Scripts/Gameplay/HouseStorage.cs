@@ -4,7 +4,7 @@ using MedusaHorror.Player;
 
 namespace MedusaHorror.Gameplay
 {
-    /// <summary>家中的仓库：E 存入 100，Shift+E 取出 100。</summary>
+    /// <summary>家中的仓库：F 存入 100，Shift+F 取出 100。</summary>
     public class HouseStorage : MonoBehaviour, IInteractable
     {
         public string houseId = "W4_Apartment_7B";
@@ -33,7 +33,7 @@ namespace MedusaHorror.Gameplay
             get
             {
                 if (!Owned) return "私人仓库 · 先在门口购置";
-                return "仓库 · 已存 " + SaveSystem.Data.houseStorage + "（E 存入 / Shift+E 取出）";
+                return "仓库 · 已存 " + SaveSystem.Data.houseStorage + "（F 存入 / Shift+F 取出）";
             }
         }
 

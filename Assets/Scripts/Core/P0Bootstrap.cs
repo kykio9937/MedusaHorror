@@ -65,8 +65,19 @@ namespace MedusaHorror.Core
             // 角色补光：UnityChan 卡通 shader 只吃平行光，没有平行光的场景角色会渲染成黑剪影
             EnsureCharacterLight();
 
-            // 地下铁换成星空天空盒
-            if (scene.name == SubwayScene) StarSkybox.Ensure();
+            // W3 是连接荒原与霓虹区的地面化中转站。不要使用会破坏世界连续性的星空天空盒。
+            if (scene.name == SubwayScene)
+            {
+                RenderSettings.skybox = null;
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                RenderSettings.ambientLight = new Color(0.38f, 0.43f, 0.49f);
+                var stationCamera = Camera.main;
+                if (stationCamera != null)
+                {
+                    stationCamera.clearFlags = CameraClearFlags.SolidColor;
+                    stationCamera.backgroundColor = new Color(0.018f, 0.028f, 0.045f);
+                }
+            }
 
             // 新手引导：首次进入 W1 自动播放操作提示（H 键随时重看）
             MedusaHorror.Gameplay.TutorialDirector.Ensure();
@@ -252,6 +263,7 @@ namespace MedusaHorror.Core
             // 中转站按购票/车程阶段推进，不再套用“走到车门即通关”的探索模板。
             if(scene.name==SubwayScene){StationExperience.ShowObjective();return;}
             if(scene.name==NeonStreetScene){NeonExperience.Ensure();return;}
+            if(scene.name==AlienGateScene){if(ObjectiveHud.Instance!=null)ObjectiveHud.Instance.Hide();return;}
             if (scene.name == HospitalScene)
             {
                 SetupHospitalObjectives();

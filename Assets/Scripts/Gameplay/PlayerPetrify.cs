@@ -27,7 +27,7 @@ namespace MedusaHorror.Gameplay
         public int struggleRequired = 5;
         public float autoRelease = 5.5f;
 
-        [Header("致死（P0-2：石化是本作唯一失败条件）")]
+        [Header("致死（W1 石化致死）")]
         [Tooltip("勾选后石化满值即死亡：石化定格 + 失败面板，不再自动挣脱")]
         public bool petrifyIsLethal = true;
         [Tooltip("石化满值到失败面板出现的定格观察时长（秒）")]
@@ -83,8 +83,16 @@ namespace MedusaHorror.Gameplay
 
         static Sprite _crackSprite;
 
+        public void StopExposure()
+        {
+            enabled=false;
+            if(canvas)canvas.enabled=false;
+            value=0;
+        }
+        public bool InTrial => gameObject.scene.name == MedusaHorror.Core.CampaignRoute.Trial;
         void Awake()
         {
+            if(!InTrial){value=0;dead=petrified=false;enabled=false;return;}
             if (profile == null) profile = DifficultyProfile.Active;
             if (profile != null) profile.ApplyToPetrify(this);
             maxValue += MedusaHorror.Core.PlayerStats.PetrifyCapBonus;   // 等级带来的上限提升
@@ -110,14 +118,14 @@ namespace MedusaHorror.Gameplay
         float _incomingTotal,_incomingUntil;
         public void ApplyImpact(float amount)
         {
-            if(dead||petrified||amount<=0)return;
+            if(!isActiveAndEnabled||!InTrial||dead||petrified||amount<=0)return;
             float actual=Mathf.Min(maxValue-value,amount*(1-MedusaHorror.Core.PlayerStats.PetrifyResist));
             value+=actual;hurtFlash=1;MedusaHorror.UI.CombatNumbers.Show(transform.position,actual,true);
             if(value>=maxValue)EnterPetrified();
         }
         public void ApplyGaze(float weightedRate, float dt)
         {
-            if (petrified) return;
+            if (!isActiveAndEnabled || !InTrial || petrified) return;
             if (dt > 0.1f) dt = 0.1f;   // 防止掉帧单帧大幅跳变
             lastRate = weightedRate;
             if (weightedRate > 0f) gazeTime += dt;
@@ -191,7 +199,7 @@ namespace MedusaHorror.Gameplay
             {
                 dead = true;
                 Debug.Log("[Petrify] 石化满值 → 死亡（累积耗时 " + lastFillSeconds.ToString("F2") + " 秒）");
-                Invoke("TriggerDeath", Mathf.Max(0f, lethalHold));
+                TriggerDeath();
                 return;
             }
 
@@ -203,8 +211,9 @@ namespace MedusaHorror.Gameplay
         void TriggerDeath()
         {
             if (!dead) return;
-            MedusaHorror.Core.GameFlow.FailRun("你被石化了",
-                "石化值已满 · 美杜莎的凝视将你凝固成石（累积 " + lastFillSeconds.ToString("F1") + " 秒）");
+            MedusaHorror.Core.GameFlow.FailRun("石化失控",
+                "石化值已满 · 美杜莎的凝视将你凝固成石（累积 " + lastFillSeconds.ToString("F1") + " 秒）",
+                MedusaHorror.Core.PlayerDeathCause.Petrify);
         }
 
         void Release()

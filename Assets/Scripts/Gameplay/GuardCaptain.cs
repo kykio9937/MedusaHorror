@@ -33,7 +33,7 @@ namespace MedusaHorror.Gameplay
             "现在先在堡垒里认认路。从北门旁的小门出去，沿路就能走到村庄，不用传送。记得回来补给，别逞强。",
             "想再练习，就去城内单独的试炼门。只有在那里才能重新进入那所医院；试炼结束会回到这里。",
             "出生点与中央广场之间的蓝色训练门可以选择医院试炼或独立训练场。达到 10 级自动解锁枪械和双视角，按 T 切换。",
-            "等你成长到15级，就要参加堡垒防卫。先在商人处备好口粮、净水和急救包。远程武器可在城墙射击，近战可从城门出击。怪物中还有能够腐蚀护罩的投射者。",
+            "等你成长到15级，可以自愿参加堡垒防卫。先在商人处备好口粮、净水和急救包。远程武器可在城墙射击，近战可从城门出击。怪物中还有能够腐蚀护罩的投射者。",
             "守住堡垒，我会提前授予远行许可；否则通常要20级才能通过中央交通门。若护罩失守，先撤回旧村，收集三种备用组件，重建通往列车中转站的传送装置。活下来，才有下一段路。"
         };
         public void Interact()
@@ -47,6 +47,17 @@ namespace MedusaHorror.Gameplay
             if (!SaveSystem.Data.hospitalTrainingPassed)
             {
                 DialogueSystem.Ensure().Play("保安队队长", new[] { "先去城内的试炼门熟悉武器。回来以后，我会带你认识这片荒原。" }); return;
+            }
+            var data = SaveSystem.Data;
+            if (data.fortressOutcome >= 3)
+            {
+                DialogueSystem.Ensure().Play("保安队队长", new[]
+                {
+                    "我把还活着的守卫撤到了旧村。堡垒的主门已经断电，别回去找交通站。",
+                    data.fortressOutcome == 4 ? "装配台那座门可以送你去中转站。去找一条能带物资回来的路线。"
+                        : "从药箱旁、北端终端和南端餐馆找回三件备用组件，在村庄装配台组装。你先去中转站，我留下照顾伤员。"
+                });
+                return;
             }
             CaptainPanel.Open(this);
         }
@@ -75,11 +86,24 @@ namespace MedusaHorror.Gameplay
         {
             SaveSystem.Data.captainBriefingDone = true; SaveSystem.Save(); ShowObjective();
         }
-        public static void ShowObjective()
+        public static string Guide
         {
-            var d = SaveSystem.Data;
-            string text = !d.captainBriefingDone ? "苏醒之后 · 与保安队队长交谈" : d.firstWildPatrolDone && !d.firstWildPatrolClaimed ? "首次巡防 · 返回主城向队长报告" : !d.firstWildPatrolDone ? "首次巡防 · 从北门小门出发，沿路前往旧村庄" : Progression.Level < 20 ? "荒原成长 · 探索与委托，20 级开放交通门" : "交通门已开放 · 可前往列车中转站";
-            ObjectiveHud.Ensure().Show(text, 0, 0);
+            get
+            {
+                var d=SaveSystem.Data;
+                switch(d.fortressOutcome)
+                {
+                    case 1:return "紧急防卫 · 保护护罩，击退三波敌人";
+                    case 2:return "主引导 · 守城成功，中央交通门已开放";
+                    case 3:return "主引导 · 在旧村回收三件组件重建交通门";
+                    case 4:return "主引导 · 旧村交通门已开放";
+                }
+                if(d.siegePreparing)return "防卫倒计时 · 前往北门";
+                if(d.level>=20)return "主引导 · 中央交通门可通往中转站";
+                if(d.level>=15)return "荒原探索 · 可参加守城或升至20级远行";
+                return d.captainBriefingDone?"荒原探索 · 15级可守城，20级开放交通门":"主引导 · 可向城门左侧的队长了解荒原";
+            }
         }
+        public static void ShowObjective()=>ObjectiveHud.Ensure().Show(Guide,0,0);
     }
 }

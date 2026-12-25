@@ -1,10 +1,10 @@
-﻿using UnityEngine;
+using UnityEngine;
 using MedusaHorror.Core;
 
 namespace MedusaHorror.Gameplay
 {
     /// <summary>
-    /// 可购置的房屋：靠近按 E 花信用点买下，买下后门解锁并写入存档，永久归玩家所有。
+    /// 可购置的房屋：靠近按 F 花信用点买下，买下后门解锁并写入存档，永久归玩家所有。
     /// </summary>
     [DisallowMultipleComponent]
     public class HousePurchase : MonoBehaviour, IInteractable

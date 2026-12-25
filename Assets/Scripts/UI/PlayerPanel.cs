@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
@@ -417,7 +417,7 @@ namespace MedusaHorror.UI
             {
                 sb.AppendLine("当前线索 "+W1ObjectiveState.Count+"/5");
                 sb.AppendLine(HospitalExploration.NorthRouteReady?"两份记录已对照：集齐部件后前往北侧楼梯。":HospitalExploration.MissingRouteHint+"。");
-                sb.AppendLine("调查台靠近按 E；安全终端或 Esc 菜单可保存检查点。\n");
+                sb.AppendLine("调查台靠近按 F；安全终端或 Esc 菜单可保存检查点。\n");
             }
             var journal=SaveSystem.Data.hospitalJournal;
             if(journal==null||journal.Count==0)sb.AppendLine("还没有调查记录。留意房间里的旧文件和终端。");
@@ -580,7 +580,7 @@ namespace MedusaHorror.UI
             if(Progression.Level>=10)sb.AppendLine("鼠标右键     按住瞄准（持枪时）");
             if(Progression.Level>=10)sb.AppendLine("R            换弹");
             sb.AppendLine("1 / 2        切换武器");
-            sb.AppendLine("E            交互（拾取、对话、传送门、商店、快速旅行）");
+            sb.AppendLine("F            交互（拾取、对话、传送门、商店、快速旅行）");
             sb.AppendLine("Tab          本面板（打开时角色停止操作）");
             sb.AppendLine("J            独立成就面板");
             sb.AppendLine("Q / E        面板内切换页签");

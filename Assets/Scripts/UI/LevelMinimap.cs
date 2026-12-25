@@ -1,4 +1,5 @@
 using UnityEngine;
+using MedusaHorror.Core;
 using UnityEngine.UI;
 using System.Collections.Generic;
 using MedusaHorror.Player;
@@ -198,17 +199,32 @@ namespace MedusaHorror.UI
             foreach(var p in FindObjectsOfType<WorldTravelPoint>())targets[p.transform]=Kind.Exit;
             foreach(var p in FindObjectsOfType<CombatViewTraining>())targets[p.transform]=Kind.Shop;
             foreach(var p in FindObjectsOfType<TrainBoardPoint>())targets[p.transform]=Kind.Train;
+            foreach(var p in FindObjectsOfType<StationNpcDialogue>())if(p.Tracked)targets[p.transform]=Kind.Item;
+            foreach(var p in FindObjectsOfType<SubwayEncounter>())targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<StationBriefingPoint>())targets[p.transform]=Kind.Shop;
+            foreach(var p in FindObjectsOfType<StationReturnPoint>())targets[p.transform]=Kind.Exit;
             foreach(var p in FindObjectsOfType<NeonMissionPoint>())
-                if(p.IsCurrentTarget)targets[p.transform]=Kind.Mission;
+                if(p.IsCurrentTarget)targets[p.transform]=Kind.Item;
                 else if(p.id==0)targets[p.transform]=Kind.Shop;
                 else if(p.HasSupply)targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<TrainRelayPoint>())if(p.CanInteract)targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<ShopPoint>())targets[p.transform]=Kind.Shop;
-            foreach(var p in FindObjectsOfType<NpcQuestGiver>())targets[p.transform]=Kind.Mission;
+            foreach(var p in FindObjectsOfType<NpcQuestGiver>())if(QuestSystem.Ready(p.def.id))targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<GuardCaptain>())targets[p.transform]=Kind.Mission;
             foreach(var p in FindObjectsOfType<DroppedBackpackPickup>())targets[p.transform]=Kind.Mission;
             foreach(var p in FindObjectsOfType<SurvivalMerchant>())targets[p.transform]=Kind.Shop;
+            foreach(var p in FindObjectsOfType<TrailSite>())if((SaveSystem.Data.trailMask&(1<<p.bit))==0)targets[p.transform]=Kind.Mission;
+            var siege = FortressSiege.Instance;
+            if (siege && siege.DirectionMarker && siege.DirectionMarker.gameObject.activeSelf)
+                targets[siege.DirectionMarker] = Kind.Mission;
+            foreach(var p in FindObjectsOfType<ShieldRepairStation>())if(p.CanInteract)targets[p.transform]=Kind.Shop;
+            foreach(var p in FindObjectsOfType<FortressRecoveryPoint>())
+            {
+                var data = SaveSystem.Data;
+                if (p.piece < 0 && data.fortressOutcome == 4) targets[p.transform] = Kind.Exit;
+                if (data.fortressOutcome == 3 && (p.piece < 0 || (data.rebuildSalvageMask & (1 << p.piece)) == 0))
+                    targets[p.transform] = Kind.Mission;
+            }
             foreach(var p in FindObjectsOfType<W2QuestSite>())if(QuestSystem.Accepted(p.questId)&&!QuestSystem.Claimed(p.questId))targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<W1ObjectivePickup>())if(p.CanInteract)targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<HospitalExploration>())targets[p.transform]=Kind.Item;
@@ -218,7 +234,7 @@ namespace MedusaHorror.UI
             for(int i=_icons.Count-1;i>=0;i--)
             {
                 var icon=_icons[i];
-                if(icon.target==null||!targets.ContainsKey(icon.target)){if(icon.image!=null)Destroy(icon.image.gameObject);_icons.RemoveAt(i);}
+                if(icon.target==null||!targets.TryGetValue(icon.target, out var kind)||kind!=icon.kind){if(icon.image!=null)Destroy(icon.image.gameObject);_icons.RemoveAt(i);}
                 else targets.Remove(icon.target);
             }
             foreach(var target in targets)AddIcon(target.Key,target.Value);

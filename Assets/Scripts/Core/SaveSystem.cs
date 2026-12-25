@@ -68,6 +68,15 @@ namespace MedusaHorror.Core
         public float health=100,hunger=100,thirst=100;
         public int fortressOutcome; // 0未触发、1战斗中、2守住、3失守、4重建传送门
         public int fortressWave;
+        public int trailMask, siegePreparationMask, siegeDefeatedMask, nestDefeatedMask;
+        public bool siegePreparing;
+        public float siegeSeconds;
+        public int siegeRating;
+        public float siegeStartShield;
+        public int shieldRepairMask;
+        public bool siegeOrdersAccepted;
+        public bool siegeDebriefed;
+        public float siegeBossHealth = -1;
         public float fortressShield=3600;
         public bool fortressRewardClaimed;
         public bool wanderer;
@@ -134,6 +143,7 @@ namespace MedusaHorror.Core
         public bool thirdPersonTrainingUnlocked, preferThirdPerson;
         public List<string> hospitalJournal=new List<string>();
         public bool firstWildPatrolDone;
+        public bool wardGeneratorOnline;
         public bool firstWildPatrolAccepted;
         public bool firstWildPatrolClaimed;
 

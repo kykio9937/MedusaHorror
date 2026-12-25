@@ -89,27 +89,46 @@ namespace MedusaHorror.UI
         {
             if (_text == null) return;
             if (_hidden) { if (_canvas != null) _canvas.gameObject.SetActive(false); return; }
+            string currentWorld=UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if(currentWorld=="W0_Base"){_text.text="自由训练 · 练习结束可从出口返回";_canvas.gameObject.SetActive(true);return;}
             var route = IsolationRoute.Active;
             if (route && route.hero)
             {
-                _text.text = route.Target + (route.Zone==0 && !route.Taken(2)?"\n可选 · 搜寻应急医疗箱":"");
+                _text.text = route.Target;
                 if (_canvas != null) _canvas.gameObject.SetActive(true);
                 return;
             }
+            if(currentWorld==CampaignRoute.Trial){_text.text="医疗隔离区 · 寻找出口";_canvas.gameObject.SetActive(true);return;}
             _sb.Length = 0;
             _sb.AppendLine("任务追踪  ·  I 查看任务");
             if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="W2_Stronghold")
             {
-                int outcome=SaveSystem.Data.fortressOutcome;
-                _sb.AppendLine(outcome==1?"紧急 · 击退三波怪物，保护堡垒护罩":outcome==2?"主线 · 守城成功，中央交通门已开放":outcome==3?"紧急 · 村庄回收三种组件，重建传送门":outcome==4?"主线 · 从村庄重建传送门前往中转站":!SaveSystem.Data.captainBriefingDone?"主线 · 前往城堡门口与队长交谈":!SaveSystem.Data.firstWildPatrolDone?"主线 · 向队长接取旧村巡防，查看广场后返回":!SaveSystem.Data.firstWildPatrolClaimed?"主线 · 向队长交付巡防报告":"主线 · 15级防卫堡垒，20级开放交通门");
+                _sb.AppendLine(GuardCaptain.Guide);
             }
-
+            string world=UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if(world=="W4_NeonStreet" || world=="W5_AlienGate" || world=="W2_Stronghold")
+            {
+                if(world=="W4_NeonStreet")_sb.AppendLine("霓虹街区 · 自由探索，交通接入点可返程");
+                if(world=="W5_AlienGate")_sb.AppendLine("异星探索 · 留意补给，可调查星门或撤离");
+                _text.text=_sb.ToString();
+                _canvas.gameObject.SetActive(true);
+                return;
+            }
+            if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name==CampaignRoute.Station)
+            {
+                _sb.AppendLine(StationExperience.Target);
+                if(!TrainRide.Instance || !TrainRide.Instance.Riding)
+                    _sb.AppendLine("蓝 · 补给商    绿 · 登车 / 返程\n单程 200 · 余额 "+Wallet.Coins);
+                _text.text=_sb.ToString();
+                _canvas.gameObject.SetActive(true);
+                return;
+            }
             var quests = SaveSystem.Data.quests;
             int shown = 0;
             for (int i = 0; i < quests.Count && shown < 4; i++)
             {
                 var s = quests[i];
-                if (!s.accepted || s.claimed) continue;
+                if (!s.accepted || s.claimed || s.id==StationQuestCatalog.Bag || s.id==StationQuestCatalog.Search || s.id==StationQuestCatalog.Signal) continue;
                 var d = QuestSystem.Get(s.id);
                 if (d == null) continue;
 

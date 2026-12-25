@@ -1,7 +1,7 @@
 namespace MedusaHorror.Gameplay
 {
     /// <summary>
-    /// 通用可交互物：玩家靠近并面向时显示 Hint，按 E 触发 Interact。
+    /// 通用可交互物：玩家靠近并面向时显示 Hint，按 F 触发 Interact。
     /// 门、NPC、传送门、可购买房屋都实现这一接口。
     /// </summary>
     public interface IInteractable

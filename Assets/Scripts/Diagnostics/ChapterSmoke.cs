@@ -55,7 +55,7 @@ public class ChapterSmoke : MonoBehaviour
                 units=FindObjectsOfType<SiegeEnemy>().Where(x=>!x.GetComponent<Monster>().IsDead).ToArray();
             } while(units.Length==0 && Time.realtimeSinceStartup<until);
             Debug.Log("[Battle] wave="+w+" count="+units.Length+" boss="+units.Count(x=>x.boss)+" ranged="+units.Count(x=>x.ranged));
-            if(units.Length!=new[]{5,8,12}[w] || units.Count(x=>x.boss)!=(w==2?1:0))yield break;
+            if(units.Length!=(w==1&&TrailSite.Ready(4)?5:new[]{5,8,12}[w]) || units.Count(x=>x.boss)!=(w==2?1:0))yield break;
             foreach(var unit in units)unit.GetComponent<Monster>().TakeDamage(9999);
         }
         yield return new WaitForSecondsRealtime(1);
@@ -69,12 +69,12 @@ public class ChapterSmoke : MonoBehaviour
         yield return null;
         while(SceneLoader.IsLoading || CheckpointSystem.Restoring)yield return null;
         s=FortressSiege.Instance;
-        s.Begin();
+        s.Prepare();s.Begin();
         s.HitShield(s.Shield);
         yield return new WaitForSecondsRealtime(1);
         d=SaveSystem.Data;
         var pos=FindObjectOfType<MedusaHorror.Player.ThirdPersonController>().transform.position;
-        bool loss=d.wanderer && d.fortressOutcome==3 && Vector3.Distance(pos,new Vector3(1207.8f,104,1225.2f))<4 && !FortressSiege.TransitUnlocked;
+        bool loss=d.wanderer && d.fortressOutcome==3 && Vector3.Distance(pos,MedusaHorror.Gameplay.VillageTrail.Safe)<4 && !FortressSiege.TransitUnlocked;
         Debug.Log("[Battle] loss="+loss+" pos="+pos+" hp="+d.health);
         if(loss)battlePass++;
     }

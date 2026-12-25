@@ -6,7 +6,7 @@ namespace MedusaHorror.Gameplay
     public sealed class DroppedBackpackPickup:MonoBehaviour,IInteractable
     {
         public string bagId;
-        public string Hint=>"遗失背包 · E 取回物品";
+        public string Hint=>"遗失背包 · F 取回物品";
         public bool CanInteract=>!MedusaHorror.Player.InputReader.blocked;
         public void Interact()
         {

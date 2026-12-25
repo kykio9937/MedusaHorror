@@ -1,10 +1,10 @@
-﻿using UnityEngine;
+using UnityEngine;
 using MedusaHorror.Core;
 
 namespace MedusaHorror.Gameplay
 {
     /// <summary>
-    /// NPC 任务发布者：靠近按 E 依次「接任务 → 查进度 → 交任务领奖」。
+    /// NPC 任务发布者：靠近按 F 依次「接任务 → 查进度 → 交任务领奖」。
     /// 任务定义在 Awake 时注册进 QuestSystem，进度与领奖状态存进存档。
     /// </summary>
     [DisallowMultipleComponent]
@@ -22,10 +22,17 @@ namespace MedusaHorror.Gameplay
         public bool lockPosition = true;
 
         Vector3 _lockPos;
+        Transform listener;
+        float until;
+        bool Offered=>listener && Time.unscaledTime<until &&
+            (listener.position-transform.position).sqrMagnitude<12.25f && !QuestSystem.Accepted(def.id);
+        void OnDisable(){listener=null;}
 
         void Awake()
         {
             _lockPos = transform.position;
+            if(gameObject.scene.name=="W2_Stronghold"||gameObject.scene.name=="W4_NeonStreet"||gameObject.scene.name=="W5_AlienGate")
+                def.requires="";
             if (string.IsNullOrEmpty(def.id))
                 def.id = gameObject.name + "_" + Mathf.Abs(GetInstanceID());
             QuestSystem.Register(def);
@@ -34,6 +41,7 @@ namespace MedusaHorror.Gameplay
 
         void LateUpdate()
         {
+            if(listener&&!Offered)listener=null;
             if (lockPosition && transform.position != _lockPos)
                 transform.position = _lockPos;
         }
@@ -54,7 +62,7 @@ namespace MedusaHorror.Gameplay
                 {
                     if (!QuestSystem.CanAccept(def.id))
                         return "需要先完成「" + QuestSystem.RequiresTitle(def.id) + "」";
-                    return "交谈 · " + def.npcName;
+                    return Offered?"接取可选委托 · "+def.title:"交谈 · "+def.npcName;
                 }
                 if (QuestSystem.Ready(def.id)) return "交付 · " + def.title;
                 return "查看进度 · " + def.title;
@@ -69,6 +77,16 @@ namespace MedusaHorror.Gameplay
             if (audio != null) audio.PlayAt(SfxId.UiClick, transform.position, 0.7f, 1f);
 
             if (DialogueSystem.IsOpen) return;
+            if(Offered){listener=null;ResolveQuest();return;}
+            if(!QuestSystem.Accepted(def.id)&&QuestSystem.CanAccept(def.id)){
+                DialogueSystem.Ensure().Play(def.npcName,BuildLines(),()=>{
+                    var player=FindObjectOfType<MedusaHorror.Player.ThirdPersonController>();
+                    listener=player?player.transform:null;
+                    until=Time.unscaledTime+12;
+                    LootToast.Show("再按 F 接取 · "+def.title+"　离开可略过");
+                });
+                return;
+            }
             DialogueSystem.Ensure().Play(def.npcName, BuildLines(), ResolveQuest);
         }
 
@@ -97,7 +115,7 @@ namespace MedusaHorror.Gameplay
                 {
                     "你看起来还能走，那就好。",
                     def.desc,
-                    "「" + def.title + "」—— 帮我做这件事，报酬不会少。"
+                    "「" + def.title + "」交谈后再按 F 接取，也可直接离开。"
                 };
             }
             if (QuestSystem.Ready(def.id))
@@ -111,7 +129,7 @@ namespace MedusaHorror.Gameplay
             return new[]
             {
                 "「" + def.title + "」还没完。",
-                "当前进度 " + QuestSystem.Progress(def.id) + "/" + def.need + "，别停。"
+                "当前进度 " + QuestSystem.Progress(def.id) + "/" + def.need + "。"
             };
         }
 

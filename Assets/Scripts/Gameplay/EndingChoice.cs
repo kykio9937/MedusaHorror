@@ -28,6 +28,7 @@ namespace MedusaHorror.Gameplay
         public string Hint { get { return "星门控制台 · 选择你的结局"; } }
         public bool CanInteract { get { return !IsOpen && !MedusaHorror.UI.InteractionPanelInput.GameplayBlocked; } }
         public bool IsOpen { get { return _open || _showing; } }
+        public bool Available(int index)=>index>=0&&index<_endings.Count&&_endings[index].unlocked();
         public int EndingCount { get { return _endings.Count; } }
 
         void Awake()
@@ -57,15 +58,15 @@ namespace MedusaHorror.Gameplay
             {
                 id = "village", title = "村庄之子",
                 text = "荒废村庄的灯一盏盏亮起来。\n有人在门口等你，桌上有热的饭。你终于有了回去的地方。",
-                hint = "完成村庄支线并买下公寓",
-                unlocked = () => SaveSystem.Data.villageDiscount > 0f && SaveSystem.Data.houses.Count > 0
+                hint = "拥有公寓，并获得村庄折扣或乘车旅行满 3 次",
+                unlocked = () => (SaveSystem.Data.villageDiscount > 0f || SaveSystem.Data.trainTrips >= 3) && SaveSystem.Data.houses.Count > 0
             });
             _endings.Add(new Ending
             {
                 id = "ascend", title = "星门共鸣",
                 text = "星门认得你身上的每一块义体。\n它没有送你回家，而是把你送去了更远的地方。",
-                hint = "信用点 ≥ 3000 且完成 5 个任务",
-                unlocked = () => SaveSystem.Data.coins >= 3000 && ClaimedQuests() >= 5
+                hint = "持有 3000 信用点，并达到 20 级或完成 5 项委托",
+                unlocked = () => SaveSystem.Data.coins >= 3000 && (SaveSystem.Data.level >= 20 || ClaimedQuests() >= 5)
             });
         }
 

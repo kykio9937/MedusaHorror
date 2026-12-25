@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace MedusaHorror.Gameplay
 {
     /// <summary>
-    /// W1 玩家交互器：每帧在身前搜索最近的可交互物（当前只有门），显示「按 E 开门」提示，按 E 执行交互。
+    /// W1 玩家交互器：每帧在身前搜索最近的可交互物（当前只有门），显示「按 F 开门」提示，按 F 执行交互。
     /// 提示 UI 在运行时自建，不需要预先摆进场景。
     /// </summary>
     [DisallowMultipleComponent]
@@ -71,7 +71,7 @@ namespace MedusaHorror.Gameplay
             if (hintText != null)
             {
                 hintText.enabled = show && !item;
-                hintText.text = show ? ("[E] " + target.Hint) : string.Empty;
+                hintText.text = show ? ("[F] " + target.Hint) : string.Empty;
             }
             if (hintBg != null)
             {
@@ -82,7 +82,7 @@ namespace MedusaHorror.Gameplay
             if (show && item)
             {
                 var pickup=(W1ObjectivePickup)target;
-                itemName.text=pickup.label;itemAction.text="[E] 拾取";
+                itemName.text=pickup.label;itemAction.text="[F] 拾取";
                 var screen=Camera.main.WorldToScreenPoint(pickup.transform.position+Vector3.up*0.1f);
                 var parent=(RectTransform)itemCard.parent;
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(parent,screen,null,out var local);

@@ -71,7 +71,7 @@ public static class W2LifeValidation
             {Check(true,"W0训练场实际异步加载成功");SceneManager.LoadScene("W2_Stronghold");Next(5);}
             else if(stage==5&&SceneManager.GetActiveScene().name=="W2_Stronghold")
             {
-                var npc=UnityEngine.Object.FindObjectsOfType<NpcQuestGiver>().Single(n=>n.def.id=="w2_supply");npc.Interact();while(DialogueSystem.IsOpen)DialogueSystem.Ensure().DebugAdvance();Check(QuestSystem.Accepted("w2_supply"),"居民对话接取整备任务");
+                var npc=UnityEngine.Object.FindObjectsOfType<NpcQuestGiver>().Single(n=>n.def.id=="w2_supply");var tester=UnityEngine.Object.FindObjectOfType<MedusaHorror.Player.ThirdPersonController>();var prior=tester.transform.position;tester.GetComponent<CharacterController>().enabled=false;tester.transform.position=npc.transform.position+npc.transform.forward;npc.Interact();while(DialogueSystem.IsOpen)DialogueSystem.Ensure().DebugAdvance();Check(!QuestSystem.Accepted("w2_supply"),"交谈不自动接单");npc.Interact();tester.transform.position=prior;tester.GetComponent<CharacterController>().enabled=true;Check(QuestSystem.Accepted("w2_supply"),"再次互动接取整备任务");
                 var site=UnityEngine.Object.FindObjectsOfType<W2QuestSite>().Single(s=>s.questId=="w2_supply");site.Interact();while(DialogueSystem.IsOpen)DialogueSystem.Ensure().DebugAdvance();Check(QuestSystem.Ready("w2_supply"),"调查点推进任务");npc.Interact();while(DialogueSystem.IsOpen)DialogueSystem.Ensure().DebugAdvance();Check(QuestSystem.Claimed("w2_supply"),"返回NPC交付奖励");Check(!QuestSystem.Claim("w2_supply"),"任务奖励不能重复领取");
                 Check(CheckpointSystem.Capture("堡垒生活验证"),"新布局可以保存检查点");Next(6);
             }

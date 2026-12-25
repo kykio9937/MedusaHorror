@@ -26,9 +26,9 @@ public static class SiegeCampaignSetup
         var old=city.GetRootGameObjects().FirstOrDefault(r=>r!=newRoot&&r.name==newRoot.name);if(old!=null)UnityEngine.Object.DestroyImmediate(old);
         var player=UnityEngine.Object.FindObjectOfType<ThirdPersonController>();var model=UnityEngine.Object.FindObjectOfType<GuardCaptain>().GetComponentInChildren<Animator>();
         MakeService<SurvivalMerchant>(newRoot.transform,"堡垒补给商人",new Vector3(1091,107.4f,1093),model);
-        MakeService<SurvivalMerchant>(newRoot.transform,"村庄补给商人",new Vector3(1204,104.3f,1228),model);
-        MakeService<FortressRecoveryPoint>(newRoot.transform,"村庄传送装配台",new Vector3(1208,104.3f,1223),null);
-        Vector3[] sites={new Vector3(1212,104.3f,1230),new Vector3(1205,104.8f,1284),new Vector3(1184,105.8f,1041)};
+        MakeService<SurvivalMerchant>(newRoot.transform,"村庄补给商人",new Vector3(1454,104,1225),model);
+        MakeService<FortressRecoveryPoint>(newRoot.transform,"村庄传送装配台",new Vector3(1458,104.3f,1223),null);
+        Vector3[] sites={new Vector3(1462,104.3f,1230),new Vector3(1455,104.8f,1284),new Vector3(1436,105.6f,1048)};
         for(int i=0;i<3;i++){var site=MakeService<FortressRecoveryPoint>(newRoot.transform,"传送组件回收点"+i,sites[i],null);site.piece=i;site.label=new[]{"回收相位线圈","回收能源电池","回收控制芯片"}[i];}
         // Keep just two useful, upright wall access routes using the authored stairs asset.
         var stairs=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ApocalypticWasteland/UrbanAssets/Prefabs/MetalStairs.prefab");

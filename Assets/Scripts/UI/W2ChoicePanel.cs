@@ -50,7 +50,7 @@ namespace MedusaHorror.UI
             input.Open();openedFrame=Time.frameCount;var canvas=Canvas(transform,"ChoicesCanvas");var go=new GameObject("Panel",typeof(RectTransform),typeof(Image));go.transform.SetParent(canvas,false);var rt=go.GetComponent<RectTransform>();rt.sizeDelta=new Vector2(760,460);
             Label(rt,title,new Vector2(0,160),new Vector2(650,60),32);
             for(int i=0;i<labels.Length;i++){int index=i;Choice(rt,labels[i],new Vector2(0,65-i*82),new Vector2(660,64),()=>{Close();actions[index]();});}
-            Label(rt,"E / 1 医院 · 2 训练场 · 鼠标选择 · Esc 关闭",new Vector2(0,-190),new Vector2(660,40),19);MenuTheme.Apply(rt);
+            Label(rt,"F / 1 医院 · 2 训练场 · 鼠标选择 · Esc 关闭",new Vector2(0,-190),new Vector2(660,40),19);MenuTheme.Apply(rt);
         }
         void Update()
         {
@@ -58,7 +58,7 @@ namespace MedusaHorror.UI
             if(InteractionPanelInput.Pressed(KeyCode.Escape)){Close();return;}
             if(InteractionPanelInput.Pressed(KeyCode.Alpha1)){Close();SceneLoader.Load("W1_Hospital");}
             else if(InteractionPanelInput.Pressed(KeyCode.Alpha2)){Close();SceneLoader.Load("W0_Base");}
-            else if(InteractionPanelInput.Pressed(KeyCode.E))Choose(0);
+            else if(InteractionPanelInput.Pressed(KeyCode.F))Choose(0);
         }
         public void Close(){input.Close();Destroy(gameObject);}
         void OnDestroy(){input.Close();if(Instance==this)Instance=null;}

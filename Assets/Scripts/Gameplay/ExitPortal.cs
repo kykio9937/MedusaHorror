@@ -29,7 +29,7 @@ namespace MedusaHorror.Gameplay
         public bool requireKey = true;
 
         [Header("解锁方式")]
-        [Tooltip("需要靠近按 E 点亮（幻兽帕鲁式）；点亮状态写入存档")]
+        [Tooltip("需要靠近按 F 点亮（幻兽帕鲁式）；点亮状态写入存档")]
         public bool requireActivation = false;
         public bool requireHospitalClues;
         public bool requireBossDefeat;
@@ -98,7 +98,7 @@ namespace MedusaHorror.Gameplay
             }
         }
 
-        /// <summary>只有「未点亮」这一种状态需要按 E。</summary>
+        /// <summary>只有「未点亮」这一种状态需要按 F。</summary>
         public bool CanInteract { get { return requireActivation && !Activated && (!requireHospitalClues || W1ObjectiveState.Complete); } }
 
         public void Interact()

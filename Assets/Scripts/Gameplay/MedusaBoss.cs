@@ -342,10 +342,11 @@ namespace MedusaHorror.Gameplay
                 if (d <= pulseRadius)
                 {
                     var pet = player.GetComponentInParent<MedusaHorror.Gameplay.PlayerPetrify>();
-                    if (pet != null && !pet.dead)
+                    bool w1Petrify = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "W1_Hospital";
+                    if (w1Petrify && pet != null && !pet.dead)
                     {
                         pet.ApplyImpact(pulsePetrify);
-                        player.GetComponentInParent<PlayerSurvival>()?.Damage(pulsePetrify*.5f);
+                        if(!pet.dead) player.GetComponentInParent<PlayerSurvival>()?.Damage(pulsePetrify*.5f);
                         pet.lastRate = pulsePetrify;
                     }
                     var cs = FindObjectOfType<MedusaHorror.Player.CameraShake>();
@@ -438,15 +439,15 @@ namespace MedusaHorror.Gameplay
             ApplyTint(new Color(0.58f, 0.58f, 0.60f, 1f));
             if (_eye != null) _eye.intensity = 0f;
 
-            float t = 0f;
-            Vector3 from = transform.position;
-            while (t < 1.6f)
-            {
-                t += Time.deltaTime;
-                float k = t / 1.6f;
-                transform.position = from + Vector3.down * (k * 1.1f);
-                transform.Rotate(Vector3.up, 40f * Time.deltaTime, Space.World);
-                ApplyTint(Color.Lerp(new Color(0.58f, 0.58f, 0.60f, 1f), new Color(0.22f, 0.22f, 0.23f, 1f), k));
+            var motion=GetComponentInChildren<SpecimenMotion>();
+            var creature=GetComponentInChildren<CreatureAnimation>();
+            float duration=creature?creature.DeathDuration:1.6f;
+            if(motion && motion.actor && motion.actor.runtimeAnimatorController)
+                foreach(var clip in motion.actor.runtimeAnimatorController.animationClips)
+                    if(clip.name.ToLowerInvariant().Contains("death"))duration=Mathf.Max(duration,clip.length);
+            yield return new WaitForSeconds(duration+.35f);
+            for(float t=0;t<.55f;t+=Time.deltaTime){
+                ApplyTint(Color.Lerp(Color.gray,new Color(.14f,.14f,.16f),t/.55f));
                 yield return null;
             }
 

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
@@ -197,7 +197,7 @@ namespace MedusaHorror.Gameplay
         }
     }
 
-    /// <summary>已放置的家具：每种都有自己的功能，按 E 使用。</summary>
+    /// <summary>已放置的家具：每种都有自己的功能，按 F 使用。</summary>
     public class HouseFurniture : MonoBehaviour, IInteractable
     {
         public string furnitureId = "cabinet";
@@ -227,12 +227,12 @@ namespace MedusaHorror.Gameplay
                 string n = def != null ? def.name : furnitureId;
                 switch (furnitureId)
                 {
-                    case "cabinet": return n + " · E 存入 100 / Shift+E 取出（已存 " + SaveSystem.Data.houseStorage + "）";
-                    case "bed": return n + " · E 休息存档";
-                    case "bench": return n + " · E 强化武器（300 信用点 / +5% 伤害）";
-                    case "shelf": return n + " · E 查看收藏";
+                    case "cabinet": return n + " · F 存入 100 / Shift+F 取出（已存 " + SaveSystem.Data.houseStorage + "）";
+                    case "bed": return n + " · F 休息存档";
+                    case "bench": return n + " · F 强化武器（300 信用点 / +5% 伤害）";
+                    case "shelf": return n + " · F 查看收藏";
                     case "plant": return n + " · 移速加成已生效";
-                    default: return n + " · E 开关灯";
+                    default: return n + " · F 开关灯";
                 }
             }
         }

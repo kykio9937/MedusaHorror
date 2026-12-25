@@ -133,8 +133,8 @@ public static class FortressExpansion{
  Rail(edge,edge-1.65f*Z);
  }
  var merchant=Object.FindObjectsOfType<SurvivalMerchant>().OrderByDescending(m=>m.transform.position.z).First().transform;
- if(Vector3.Distance(merchant.position,new Vector3(1204,104,1228))<.6f){
- var v=new Vector3(1204,0,1225);
+ if(Vector3.Distance(merchant.position,new Vector3(1454,104,1225))<.6f){
+ var v=new Vector3(1454,0,1225);
  merchant.position=v+Y*(Ground(v)+.01f);
  merchant.forward=-Z;
  }
@@ -156,12 +156,12 @@ public static class FortressExpansion{
  surface.BuildNavMesh();surface.RemoveData();EditorUtility.CopySerialized(surface.navMeshData,saved);surface.navMeshData=saved;surface.AddData();EditorUtility.SetDirty(saved);AssetDatabase.SaveAssets();
  var hero=Object.FindObjectOfType<MedusaHorror.Player.ThirdPersonController>();
  wardGate.SetActive(true);
- foreach(var dest in new[]{new Vector3(1005,105,1040),new Vector3(1167,106,1060),new Vector3(1204,104,1225),new Vector3(1207.8f,104,1225.2f),new Vector3(996,H,1078),new Vector3(1176,H,1098)}){
+ foreach(var dest in new[]{new Vector3(1005,105,1040),new Vector3(1167,106,1060),new Vector3(1454,104,1225),MedusaHorror.Gameplay.VillageTrail.Safe,new Vector3(996,H,1078),new Vector3(1176,H,1098)}){
  var p=new UnityEngine.AI.NavMeshPath();
  bool ok=UnityEngine.AI.NavMesh.SamplePosition(hero.transform.position,out var from,4,-1)&&UnityEngine.AI.NavMesh.SamplePosition(dest,out var to,3,-1)&&UnityEngine.AI.NavMesh.CalculatePath(from.position,to.position,-1,p);
  Debug.Log("ROUTE "+dest+" "+ok+" "+p.status);
  }
- SiegeSceneAudit.Render("村口补给",new Vector3(1204,106,1221),merchant.position+Y);
+ SiegeSceneAudit.Render("村口补给",new Vector3(1454,106,1221),merchant.position+Y);
  SiegeSceneAudit.Render("东侧内梯",new Vector3(1149,113,1060),new Vector3(1167,113,1075));
  Debug.Log("SAVED "+dir);
  }

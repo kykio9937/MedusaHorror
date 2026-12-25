@@ -49,7 +49,7 @@ namespace MedusaHorror.Gameplay
             }
             if(p.z>20&&p.y<5&&_stage<1)
             {
-                _stage=1;StoryBanner.Show("走廊深处","房门似乎与几件遗失的物品有关。靠近可疑物品，用准星对准后按 E 拾取。",7f);
+                _stage=1;StoryBanner.Show("走廊深处","房门似乎与几件遗失的物品有关。靠近可疑物品，用准星对准后按 F 拾取。",7f);
             }
             if(clues&&!HospitalExploration.NorthRouteReady&&!_cluesAnnounced)
             {

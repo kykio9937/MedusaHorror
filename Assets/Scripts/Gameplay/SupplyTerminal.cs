@@ -11,7 +11,7 @@ namespace MedusaHorror.Gameplay
     /// <summary>医院补给展示终端。没有领取奖励，避免学习示例影响真实存档经济。</summary>
     public sealed class SupplyTerminal : MonoBehaviour,IInteractable
     {
-        public string Hint=>"[E] 查看补给终端";
+        public string Hint=>"[F] 查看补给终端";
         public bool CanInteract=>_panel==null&&!InputReader.blocked;
         readonly InteractionPanelInput _input=new InteractionPanelInput();
         GameObject _panel;

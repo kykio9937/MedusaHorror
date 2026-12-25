@@ -4,7 +4,7 @@ using MedusaHorror.Player;
 
 namespace MedusaHorror.Gameplay
 {
-    /// <summary>家中的存档点：购置后按 E 手动保存。</summary>
+    /// <summary>家中的存档点：购置后按 F 手动保存。</summary>
     public class HouseSavePoint : MonoBehaviour, IInteractable
     {
         public string houseId = "W4_Apartment_7B";

@@ -13,6 +13,7 @@ using UnityEngine.InputSystem.UI;
 
 namespace MedusaHorror.Core
 {
+    public enum PlayerDeathCause { Petrify, Combat, Starvation, Dehydration }
     /// <summary>整局运行状态（P0-2 / P0-5 共用）。</summary>
     public enum RunState
     {
@@ -28,7 +29,7 @@ namespace MedusaHorror.Core
     /// 2) 胜利入口 Win(...)：击杀美杜莎后延迟淡入结算面板，支持「再来一局 / 返回主菜单」；
     /// 3) ESC 暂停菜单：暂停时 timeScale 归零、屏蔽玩家操作，支持「继续 / 返回主菜单」；
     /// 4) 键盘兜底：R 重开、Q 退出、ESC 暂停/继续、M 返回主菜单，避免依赖鼠标点击（UGUI 按钮同样可用）。
-    /// 说明：本工程的失败条件唯一且明确——「石化值满即死亡（石化致死）」，不存在血量体系。
+    /// 仅 W1 石化满值触发石化定格，生命归零使用倒地动作。
     /// </summary>
     [DisallowMultipleComponent]
     public class GameFlow : MonoBehaviour
@@ -65,7 +66,12 @@ namespace MedusaHorror.Core
             {
                 panelState = value ?? "";
                 // 面板隐藏（Panel 置空）时同步清空标题，避免下次复用/诊断读到上一面板的旧文案
-                if (panelState.Length == 0 && titleText != null) titleText.text = string.Empty;
+                if(panelState.Length==0 && titleText){
+                    titleText.text=string.Empty;
+                    titleText.color=new Color(.93f,.86f,.78f);
+                    btn2.interactable=true;
+                    MenuTheme.Apply(card.rectTransform);
+                }
             }
         }
 
@@ -84,7 +90,7 @@ namespace MedusaHorror.Core
         Text btn3Label;
 
         float panelTimer = -1f;
-        float shakeTimer;
+        float shakeTimer, deathDelay;
         bool built;
 
         // ---------------- 关卡计时 ----------------
@@ -155,8 +161,10 @@ namespace MedusaHorror.Core
         /// <summary>静态失败入口：石化致死等系统直接调用。</summary>
         public static void FailRun(string title, string subtitle)
         {
-            Ensure().Fail(title, subtitle);
+            Ensure().Fail(title, subtitle, PlayerDeathCause.Combat);
         }
+
+        public static void FailRun(string title, string subtitle, PlayerDeathCause cause) { Ensure().Fail(title, subtitle, cause); }
 
         /// <summary>静态胜利入口：Boss 死亡时调用。</summary>
         public static void WinRun(string title, string subtitle)
@@ -174,6 +182,11 @@ namespace MedusaHorror.Core
 
         public void Fail(string title, string subtitle)
         {
+            Fail(title, subtitle, PlayerDeathCause.Combat);
+        }
+
+        public void Fail(string title, string subtitle, PlayerDeathCause cause)
+        {
             if (State == RunState.Failed) return;
             DeathRecovery.RememberDeath();
             SetExtraButtons(false);
@@ -182,12 +195,24 @@ namespace MedusaHorror.Core
             panelTimer = 0f;
             shakeTimer = 1.1f;
 
-            titleText.text = string.IsNullOrEmpty(title) ? "你被石化了" : title;
+            bool petrify = cause == PlayerDeathCause.Petrify && SceneManager.GetActiveScene().name==CampaignRoute.Trial;
+            if(!petrify && cause==PlayerDeathCause.Petrify){cause=PlayerDeathCause.Combat;title="你倒下了";subtitle="生命耗尽";}
+            titleText.text = string.IsNullOrEmpty(title) ? (petrify ? "石化失控" : "你倒下了") : title;
             subText.text = BuildFailStats(subtitle);
-            hintText.text = "据点复活会把背包留在死亡地点，可返回取回；读取存档恢复到检查点";
-            ConfigureButtons("据点复活 · 掉落背包", Respawn, "读取存档", LoadCheckpoint);
-            ConfigureThird("返回主菜单", ToMenu, true);
-
+            hintText.text = SaveSystem.Data.items.Count>0?"据点复活会把物品留在原地，可按小地图标记找回。":"背包为空，复活不会遗失物品。";
+            ConfigureButtons("据点复活  R", Respawn, "读取检查点", LoadCheckpoint);
+            ConfigureThird("返回主菜单  M", ToMenu, true);
+            bool checkpoint=CheckpointSystem.HasCheckpoint;
+            btn2.interactable=checkpoint;
+            if(!checkpoint)btn2Label.text="暂无检查点";
+            Color accent=petrify?new Color(.57f,.86f,1):new Color(1,.51f,.37f);
+            card.color=new Color(.035f,.052f,.07f,.98f);
+            titleText.color=accent;
+            hintText.color=new Color(.82f,.88f,.94f);
+            btn1.image.color=petrify?new Color(.13f,.36f,.5f):new Color(.55f,.19f,.14f);
+            vignette.color=petrify?new Color(.09f,.15f,.2f,0):new Color(.14f,.025f,.03f,0);
+            var player = Object.FindObjectOfType<ThirdPersonController>();
+            deathDelay=Mathf.Max(failDelay,PlayerDeathPresentation.Play(player ? player.transform : null, cause));
             FreezePlayer();
             CaptureLensTargets();
             ShowCursor();
@@ -196,7 +221,8 @@ namespace MedusaHorror.Core
             if (audio != null)
             {
                 audio.SetBattleMusic(false);
-                audio.Play(SfxId.PetrifyBreak, 0.9f, 0.62f);
+                audio.SetHeartbeatIntensity(0); audio.SetPetrifyIntensity(0);
+                if(!petrify)audio.Play(SfxId.Heartbeat,.85f,.72f);
             }
             Debug.Log("[GameFlow] 失败：" + titleText.text);
         }
@@ -217,9 +243,10 @@ namespace MedusaHorror.Core
         static string PrettyScene(string name)
         {
             if (string.IsNullOrEmpty(name)) return "-";
+            if (name==CampaignRoute.Trial) return "隔离区";
             if (name.StartsWith("W0")) return "基地";
             if (name.StartsWith("W2")) return "荒原";
-            if (name.StartsWith("W3")) return "地下铁";
+            if (name.StartsWith("W3")) return "城际中转站";
             if (name.StartsWith("W4")) return "霓虹街区";
             if (name.StartsWith("W5")) return "外星星门";
             if (name == "MainMenu") return "主菜单";
@@ -363,7 +390,7 @@ namespace MedusaHorror.Core
 
         void FreezePlayer()
         {
-            // 石化与凝视系统继续运行（保留定格表现），只冻结玩家操作链路
+            // 只冻结玩家操作链路，具体死亡表现由死亡原因决定
             SetPlayerActive(false);
         }
 
@@ -507,8 +534,8 @@ namespace MedusaHorror.Core
             if (State == RunState.Failed)
             {
                 if (panelTimer >= 0f) panelTimer += Time.unscaledDeltaTime;
-                if (HandleEndKeys()) return;
-                FadeIn(failDelay, 0.86f);
+                if (group.interactable && HandleEndKeys()) return;
+                FadeIn(deathDelay, 0.78f);
                 ApplyLens(Mathf.Clamp01(panelTimer / Mathf.Max(0.05f, failDelay)));
                 Shake();
             }
@@ -751,7 +778,7 @@ namespace MedusaHorror.Core
             titleText.fontStyle = FontStyle.Bold;
 
             subText = NewText("FlowSub", cardRt, font, 24, new Vector2(0f, 97f), new Vector2(760f, 90f));
-            subText.text = "石化值已满 · 美杜莎的凝视将你凝固成石";
+            subText.text = "";
             subText.color = new Color(0.86f, 0.83f, 0.79f, 0.92f);
 
             hintText = NewText("FlowHint", cardRt, font, 22, new Vector2(0f, 23f), new Vector2(700f, 36f));
@@ -857,4 +884,3 @@ namespace MedusaHorror.Core
         }
     }
 }
-

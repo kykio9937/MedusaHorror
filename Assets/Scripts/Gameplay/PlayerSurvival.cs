@@ -54,7 +54,12 @@ namespace MedusaHorror.Gameplay
         }
         public void AdvanceNeeds(float seconds)
         {
-            if(dead||seconds<=0)return;var d=SaveSystem.Data;d.hunger=Mathf.Max(0,d.hunger-seconds*.025f);d.thirst=Mathf.Max(0,d.thirst-seconds*.04f);if(d.hunger<=0||d.thirst<=0)Damage(seconds*.35f,false);
+            if(dead||seconds<=0||gameObject.scene.name==CampaignRoute.Trial)return;
+            var d=SaveSystem.Data;
+            d.hunger=Mathf.Max(0,d.hunger-seconds*.025f);
+            d.thirst=Mathf.Max(0,d.thirst-seconds*.04f);
+            if(d.hunger<=0||d.thirst<=0)
+                ApplyDamage(seconds*.35f,false,d.thirst<=0?PlayerDeathCause.Dehydration:PlayerDeathCause.Starvation);
         }
         static RectTransform Box(Transform parent,string name,float x,float y,float w,float h,Color tint)
         {
@@ -81,10 +86,12 @@ namespace MedusaHorror.Gameplay
             values[i].text=current+" / "+cap;
             values[i].color=current<=cap*.2f?new Color(1,.4f,.3f):Color.white;
         }
-        public void Damage(float amount,bool number=true)
+        public void Damage(float amount,bool number=true)=>ApplyDamage(amount,number,PlayerDeathCause.Combat);
+        void ApplyDamage(float amount,bool number,PlayerDeathCause cause)
         {
+            if(GameFlow.Instance && GameFlow.Instance.State==RunState.Failed)return;
             if(dead||amount<=0)return;var d=SaveSystem.Data;float actual=Mathf.Min(d.health,amount);d.health=Mathf.Max(0,d.health-amount);if(number)CombatNumbers.Show(transform.position+Vector3.up*1.6f,actual);
-            if(d.health<=0){dead=true;GameFlow.FailRun("生命耗尽","读取检查点、重新开始或返回主菜单。");}
+            if(d.health<=0){dead=true;GameFlow.FailRun("你倒下了",cause==PlayerDeathCause.Dehydration?"严重脱水":cause==PlayerDeathCause.Starvation?"长期饥饿":"受到致命伤害",cause);}
         }
         public static bool IsSupply(string id)=>id=="supply_food"||id=="supply_water"||id=="supply_medkit";
         public static bool Use(string id)

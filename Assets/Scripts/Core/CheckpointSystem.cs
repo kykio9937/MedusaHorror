@@ -135,7 +135,7 @@ namespace MedusaHorror.Core
                 route.RestoreAccess(r.facilityAccess>0?r.facilityAccess:restoredPosition.x>=46||r.bossDefeated?2:restoredPosition.x>=16?1:0);
             }
             var controller=player.GetComponent<CharacterController>();controller.enabled=false;player.transform.position=restoredPosition;player.SetYaw(r.yaw);controller.enabled=true;
-            var pz=player.GetComponent<PlayerPetrify>();if(pz!=null)pz.value=Mathf.Clamp(r.petrify,0,pz.maxValue*0.65f);
+            var pz=player.GetComponent<PlayerPetrify>();if(pz!=null)pz.value=pz.InTrial?Mathf.Clamp(r.petrify,0,pz.maxValue*0.65f):0;
             var loadout=player.GetComponent<WeaponLoadout>();if(loadout!=null){if(loadout.gun!=null)loadout.gun.RestoreAmmo(r.gunAmmo,r.gunReserve);if(loadout.rifle!=null)loadout.rifle.RestoreAmmo(r.rifleAmmo,r.rifleReserve);}
             if(r.scene==CampaignRoute.Trial)
             {

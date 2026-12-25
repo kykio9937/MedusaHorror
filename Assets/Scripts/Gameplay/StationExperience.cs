@@ -9,13 +9,6 @@ namespace MedusaHorror.Gameplay
 {
     public sealed class StationExperience:MonoBehaviour
     {
-        float _reminder;
-        void Update()
-        {
-            _reminder-=Time.deltaTime;
-            if(_reminder<=0&&!InputReader.blocked&&(TrainRide.Instance==null||!TrainRide.Instance.Riding))
-            {_reminder=8;ShowObjective();}
-        }
         public static void Ensure(){if(FindObjectOfType<StationExperience>()==null)new GameObject("StationExperience").AddComponent<StationExperience>();}
         IEnumerator Start()
         {
@@ -23,41 +16,77 @@ namespace MedusaHorror.Gameplay
             yield return new WaitForSeconds(.8f);
             var player=FindObjectOfType<ThirdPersonController>();var board=FindObjectOfType<TrainBoardPoint>();
             if(player==null||board==null)yield break;
-            // 使用固定出生区坐标，不随检查点恢复后的位置重复漂移。
-            var dispatchAnchor=GameObject.Find("StationDispatchAnchor");
-            Vector3 spot=dispatchAnchor!=null?dispatchAnchor.transform.position:new Vector3(1.2f,.5f,4.1f);
-            float closest=6;
-            foreach(var ground in Physics.RaycastAll(spot+Vector3.up*2,Vector3.down,5,~0,QueryTriggerInteraction.Ignore))
-                if(!ground.transform.IsChildOf(player.transform)&&ground.normal.y>.6f&&ground.distance<closest){closest=ground.distance;spot=ground.point;}
-            var prefab=Resources.Load<GameObject>("Transit/DispatchTerminal");
-            var root=prefab!=null?Instantiate(prefab):GameObject.CreatePrimitive(PrimitiveType.Cube);root.name="StationDispatchConsole";
-            root.transform.SetParent(transform,false);root.transform.position=spot;
-            root.transform.rotation=Quaternion.Euler(0,180,0);
-            root.AddComponent<StationBriefingPoint>();
-            if(board.GetComponent<ProximityNotice>()==null)board.gameObject.AddComponent<ProximityNotice>();
-            board.GetComponent<ProximityNotice>().title="列车入口";
-            var notice=board.GetComponent<ProximityNotice>();notice.description="按 E 选择目的地；所有线路（含返回堡垒）单程200信用点。未完成车票可以继续使用。";notice.radius=6;
+            var dispatcher = GameObject.Find("StationDispatcher");
+            if (dispatcher && !dispatcher.GetComponent<StationBriefingPoint>())
+                dispatcher.AddComponent<StationBriefingPoint>();
+            var kiosk = GameObject.Find("StationReturnGate");
+            if (kiosk && !kiosk.GetComponent<StationReturnPoint>())
+                kiosk.AddComponent<StationReturnPoint>();
+            var notice = board.GetComponent<ProximityNotice>() ?? board.gameObject.AddComponent<ProximityNotice>();
+            notice.title="列车入口";
+            notice.description="按 F 选择目的地。单程 200 信用点，持票续乘免费。";
+            notice.radius=5;
             ShowObjective();
-            StoryBanner.Show("站台广播",TransitJourney.HasTicket?"检测到未完成车票。前往列车入口，选择继续行程，无需重新付款。":"先查看身旁的调度终端，了解线路与车票；也可直接前往地图绿色列车标记。",6);
+            StoryBanner.Show("城际中转站", TransitJourney.HasTicket ? "车票已保留，前往绿色登车口续乘。" :
+                Arrival+"  可向调度员咨询线路，蓝色标记可购买补给。",7);
         }
-        public static void ShowObjective()
+        public static string Arrival => SaveSystem.Data.fortressOutcome switch
         {
-            ObjectiveHud.Ensure().Show(TransitJourney.HasTicket?"凭票继续 · 前往列车入口":"远行准备 · 查看线路 / 前往列车入口",0,1);
+            2 => "堡垒守住了。队长托你核对的那段信号，昨晚也出现在霓虹线。",
+            4 => "旧村的备用门接通了。霓虹线能送来药品，站里也在调查一段求援信号。",
+            _ => "昨晚的末班车带回了一段反复播放的求援录音。"
+        };
+
+        public static string Target
+        {
+            get
+            {
+                var train=TrainRide.Instance;
+                if(train && train.Riding)
+                {
+                    if(train.RelayFault)return SaveSystem.Data.trainRelayInspected?"按 F 复位右侧配电终端":"按 F 检查右侧配电终端";
+                    return "行驶中 · "+SceneLoader.DisplayName(train.nextScene);
+                }
+                if(TransitJourney.HasTicket)return "凭票续乘 · "+SceneLoader.DisplayName(TransitJourney.Destination);
+
+                if(Wallet.Coins<TransitJourney.TicketPrice)return "自由探索 · 单程需 200 信用点";
+                return "主引导 · 经南端天桥到东站台选乘列车";
+            }
+        }
+        public static void ShowObjective()=>ObjectiveHud.Ensure().Show(Target,0,1);
+    }
+
+    public sealed class StationReturnPoint : MonoBehaviour,IInteractable
+    {
+        public string Hint=>"返程售票机 · 荒原堡垒 200 信用点";
+        public bool CanInteract=>!InteractionPanelInput.GameplayBlocked;
+        public void Interact()
+        {
+            var board=FindObjectOfType<TrainBoardPoint>();
+            if(board && CanInteract)TrainDestinationPanel.Open(board.stationReturn,TransitJourney.TicketPrice,true);
         }
     }
+
     public sealed class StationBriefingPoint:MonoBehaviour,IInteractable
     {
-        public string Hint=>"调度终端 · 线路说明 / 保存进度";
+        public string Hint=>"调度员林岚 · 询问线路 / 保存进度";
         public bool CanInteract=>!DialogueSystem.IsOpen&&!InputReader.blocked;
         public void Interact()
         {
             if(!CanInteract)return;
-            DialogueSystem.Ensure().Play("中转站调度广播",new[]{
-                "这里是荒原与城际线路的中转站。沿地图上的绿色列车标记前往登车口，按 E 选择目的地。",
-                "值班员留了一段录音。三声短响，一声长响。昨晚最后一班霓虹列车进站后，录音里就多了这个声音。","霓虹街区设有补给与义体商店，适合作为远行的第一站；异星之门是更深处的探索区域。所有线路单程200信用点，返回堡垒同样收费，请预留返程费用。",
-                "车票只扣款一次。若中途读取存档，会回到站台，保留车票和配电处理进度。前往登车口选择继续；在车上撤回站台会退回本次票款。",
-                "旧隧道偶有供电故障。若列车异常停车，请查看车厢中央靠右的配电终端，先检查再复位。废弃站台探索是可选活动，不影响正常乘车。"
-            },()=>{SaveSystem.Data.stationBriefingRead=true;SaveSystem.Save();CheckpointSystem.Capture("中转站调度终端");StationExperience.ShowObjective();LootToast.Show("线路说明已记录 · 检查点已保存");});
+            DialogueSystem.Ensure().Play("调度员 · 林岚",new[]{
+                QuestSystem.Claimed(StationQuestCatalog.Signal)?"方宁传来的时间戳对上了。我已通知站内安保，这次的呼救是旧录音。":StationExperience.Arrival,
+                SaveSystem.Data.neonContractClaimed?"你从街区带回的记录指向异星线。去星门时，留意那串灯光。":
+                    "三声短响，一声长响。我们掐断了旧村的接收器，录音还在继续。去霓虹街区的联络台找原始记录吧。",
+                "向南上楼，过天桥到东站台。蓝色标记处有食物、净水和急救包。绿色登车口可选线路，返程售票机也能买回堡垒的票。每程 200 信用点。",
+                "中途停车就检查车厢右侧的配电终端，再按 F 复位。车票可以续用，从车头撤回站台会退票。"
+            },()=>{
+                SaveSystem.Data.stationBriefingRead=true;
+                SaveSystem.Save();
+                bool saved=CheckpointSystem.Capture("中转站 · 林岚");
+                StationExperience.ShowObjective();
+                LootToast.Show(saved?"线路说明已记录 · 检查点已保存":"检查点保存失败");
+            });
         }
     }
     public sealed class NeonTrainArrival:MonoBehaviour

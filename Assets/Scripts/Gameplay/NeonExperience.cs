@@ -15,7 +15,7 @@ namespace MedusaHorror.Gameplay
         public readonly List<NeonMissionPoint> Points = new List<NeonMissionPoint>();
         public readonly List<Monster> Guards = new List<Monster>();
         readonly List<int> _guardIds = new List<int>();
-        float _reminder;
+
         bool _ready;
         readonly List<Monster> _roamers = new List<Monster>();
         readonly float[] _respawnAt = new float[2];
@@ -72,9 +72,9 @@ namespace MedusaHorror.Gameplay
                 var data=SaveSystem.Data;
                 string[] lines;
                 if(!data.neonContractAccepted)
-                    lines=new[]{"这里是街区联络台。这是一份可选委托；你可以随时中断去探索或撤离。北侧终端出现了与荒原石化污染相同的脉冲。",
+                    lines=new[]{QuestSystem.Claimed(StationQuestCatalog.Signal)?"方宁发来的波形和北端记录吻合。七分钟前，备用线路就重播了小满的旧录音。有人想在停电时把人引向轨道。":"这里是街区联络台。这是一份可选委托；你可以随时中断去探索或撤离。北侧终端出现了与荒原石化污染相同的脉冲。",
                         "支线：调查西侧供电记录和北侧信号记录，清除异常信号吸引的三只污染体，再回来报告。报酬600信用点和180经验。",
-                        "按 E 读取终端即可，不需要购买商店装备。右侧目标卡会提示下一步，小地图金色标记指向当前目标。",
+                        "按 F 读取终端即可，不需要购买商店装备。右侧目标卡会提示下一步，小地图会标出调查点。",
                         "出发前可取旁边的巡防应急补给，内有200信用点，每份存档只能领取一次。返程车票也要200信用点，请预留费用。"};
                 else if(ReadyToClaim&&!data.neonContractClaimed)
                     lines=new[]{"污染信号已切断，商户可以恢复供电。记录显示信号并不来自城市，而是从异星接入线路传来。",
@@ -101,10 +101,10 @@ namespace MedusaHorror.Gameplay
                 int supplyBit=1<<(id-4);
                 if((SaveSystem.Data.neonScavengeMask&supplyBit)!=0){LootToast.Show("这处补给已经取走了");return;}
                 SaveSystem.Data.neonScavengeMask|=supplyBit;Wallet.Add(150);
-                FindObjectOfType<PlayerPetrify>()?.ReduceValue(35);
-                SaveSystem.Save();LootToast.Show("探索补给 · +150信用点 · 石化 -35");return;
+                if(PlayerSurvival.Instance) SaveSystem.Data.health=Mathf.Min(PlayerSurvival.Instance.MaxHealth,SaveSystem.Data.health+35);
+                SaveSystem.Save();LootToast.Show("探索补给 · +150信用点 · 恢复生命");return;
             }
-            if(id<1||id>2||!SaveSystem.Data.neonContractAccepted){LootToast.Show("先在街区联络台接取调查委托");return;}
+            if(id<1||id>2||!SaveSystem.Data.neonContractAccepted){LootToast.Show("可选调查 · 联络台提供信号解码权限");return;}
             int bit=1<<(id-1);
             if((SaveSystem.Data.neonRelayMask&bit)!=0){LootToast.Show("记录已读取 · "+CurrentObjective());return;}
             SaveSystem.Data.neonRelayMask|=bit;SaveSystem.Save();
@@ -134,8 +134,8 @@ namespace MedusaHorror.Gameplay
         {
             if(!_ready||SceneLoader.IsLoading||CheckpointSystem.Restoring)return;
             UpdateRoamers();
-            _reminder-=Time.deltaTime;
-            if(_reminder<=0&&!InputReader.blocked){_reminder=8;ShowObjective();}
+
+
         }
         void GuardDefeated(Monster dead,int id)
         {
@@ -149,8 +149,8 @@ namespace MedusaHorror.Gameplay
         {
             var d=SaveSystem.Data;
             if(d.neonContractClaimed)return "自由探索 / 生存 · 补给、整备或撤离";
-            if(!d.neonContractAccepted)return "自由探索 / 生存 · 联络台有可选支线";
-            if(!RelaysDone)return "信号调查 · "+((d.neonRelayMask&1)==0?"西侧供电记录":"北侧信号记录")+"（地图金标）";
+            if(!d.neonContractAccepted)return "自由探索 · 街区联络台可保存进度";
+            if(!RelaysDone)return "信号调查 · "+((d.neonRelayMask&1)==0?"西侧供电记录":"北侧信号记录")+"（地图标记）";
             if(!GuardsDone)return "清除污染体 · 北侧接入区";
             return "巡防完成 · 返回联络台领取报酬";
         }

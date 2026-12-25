@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using MedusaHorror.Core;
@@ -30,7 +30,7 @@ namespace MedusaHorror.Gameplay
         readonly List<Button> _buyButtons=new List<Button>();
         readonly MedusaHorror.UI.InteractionPanelInput _panelInput = new MedusaHorror.UI.InteractionPanelInput();
 
-        public string Hint { get { return shopName + " · 按 E 进店"; } }
+        public string Hint { get { return shopName + " · 按 F 进店"; } }
         public bool CanInteract { get { return !_open && !MedusaHorror.UI.InteractionPanelInput.GameplayBlocked; } }
         public bool IsOpen { get { return _open; } }
         public int GoodsCount { get { return _goods.Count; } }

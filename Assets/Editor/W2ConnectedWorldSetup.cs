@@ -54,7 +54,7 @@ public static class W2ConnectedWorldSetup
         var old=GameObject.Find("FortressVillageRoad");if(old!=null)UnityEngine.Object.DestroyImmediate(old);
         var root=new GameObject("FortressVillageRoad");var roads=GameObject.Find("UrbanEnvironment").transform.Find("Roads");
         var material=roads.GetComponentsInChildren<Renderer>().First(r=>r.sharedMaterial!=null).sharedMaterial;
-        var points=new[]{new Vector3(1113,0,1131),new Vector3(1130,0,1144),new Vector3(1146,0,1150),new Vector3(1146,0,1166),new Vector3(1174,0,1175),new Vector3(1192,0,1191),new Vector3(1205.5f,0,1204)};
+        var points=MedusaHorror.Gameplay.VillageTrail.Line;
         var verts=new System.Collections.Generic.List<Vector3>();var uv=new System.Collections.Generic.List<Vector2>();var tri=new System.Collections.Generic.List<int>();float length=0;
         for(int seg=0;seg<points.Length-1;seg++)
         {
@@ -85,7 +85,7 @@ public static class W2ConnectedWorldSetup
             }
             d.transform.rotation=q;
         }
-        var village=new Vector3(1207.8f,104.2f,1225.2f);var vp=new NavMeshPath();NavMesh.SamplePosition(village,out var villageNav,3,NavMesh.AllAreas);NavMesh.CalculatePath(spawn.position,villageNav.position,NavMesh.AllAreas,vp);sb.AppendLine("VILLAGE "+vp.status);
+        var village=MedusaHorror.Gameplay.VillageTrail.Safe;var vp=new NavMeshPath();NavMesh.SamplePosition(village,out var villageNav,3,NavMesh.AllAreas);NavMesh.CalculatePath(spawn.position,villageNav.position,NavMesh.AllAreas,vp);sb.AppendLine("VILLAGE "+vp.status);
         var hub=UnityEngine.Object.FindObjectsOfType<WorldTravelPoint>().Single(p=>p.trainingHub);sb.AppendLine("HUB "+hub.transform.position);
         File.WriteAllText(Work+"/W2高层与塔楼路线验收.txt",sb.ToString());
         RealisticFortressIntegration.Shot("W2堡垒村庄连接路.png",new Vector3(1160,300,1165),new Vector3(1160,105,1165),true,110);

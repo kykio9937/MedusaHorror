@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
 using MedusaHorror.Core;
 
@@ -22,7 +22,7 @@ namespace MedusaHorror.Gameplay
         readonly MedusaHorror.UI.InteractionPanelInput _panelInput = new MedusaHorror.UI.InteractionPanelInput();
         System.Random _rng = new System.Random();
 
-        public string Hint { get { return encounterName + " · 按 E 探索"; } }
+        public string Hint { get { return encounterName + " · 按 F 探索"; } }
         public bool CanInteract { get { return !_open && !MedusaHorror.UI.InteractionPanelInput.GameplayBlocked; } }
         public bool IsOpen { get { return _open; } }
         public int Depth { get { return _depth; } }
@@ -84,7 +84,7 @@ namespace MedusaHorror.Gameplay
             if (option == 0)
             {
                 int price = Pricing.Apply(150);
-                if (!Wallet.Spend(price)) { _resolved = false; LootToast.Show("信用点不够，贩子把布收了回去。"); return; }
+                if (!Wallet.Spend(price)) { _resolved = false; LootToast.Show("信用点不够，柜门仍然锁着。"); return; }
                 PlayerStats.AddPetrifyResist(0.05f);
                 Inventory.Add("quartz", "石英粉", 1, "研磨过的石英粉，贴着皮肤能压住石化的蔓延", "消耗");
                 LootToast.Show("买到一罐石英粉 · 石化抗性 +5%");
@@ -102,7 +102,7 @@ namespace MedusaHorror.Gameplay
             {
                 int gain = 100 + _rng.Next(0, 121);
                 Wallet.Add(gain);
-                LootToast.Show("他从口袋里摸出几张皱钞塞给你 · +" + gain);
+                LootToast.Show("检修工结清了工钱 · +" + gain);
             }
             else
             {
@@ -126,9 +126,8 @@ namespace MedusaHorror.Gameplay
                 }
                 else
                 {
-                    var pz = FindObjectOfType<PlayerPetrify>();
-                    if (pz != null) pz.value = Mathf.Min(pz.maxValue - 1f, pz.value + 28f);
-                    LootToast.Show("它的眼睛扫过你 · 石化 +28");
+                    PlayerSurvival.Instance?.Damage(18);
+                    LootToast.Show("遭到袭击 · 生命 -18");
                 }
                 NextLayer();
             }
@@ -147,10 +146,10 @@ namespace MedusaHorror.Gameplay
             if (cleared)
             {
                 Wallet.Add(200);
-                LootToast.Show("走到站台尽头 · 额外的 200 信用点");
+                LootToast.Show("完成检修巡查 · 额外的 200 信用点");
             }
             if (_body != null)
-                _body.text = (cleared ? "站台尽头是一道铁门，推不开。\n\n" : "你退回了亮处，心跳还在耳朵里。\n\n") +
+                _body.text = (cleared ? "隔离闸已经重新闭合。值班室发来了检修津贴。\n\n" : "你退回了亮处，心跳还在耳朵里。\n\n") +
                              "最深处：" + SaveSystem.Data.subwayBestDepth + " 层\n\n—— 按 Esc 离开 ——";
         }
 
@@ -171,16 +170,16 @@ namespace MedusaHorror.Gameplay
 
             if (_event == 0)
             {
-                sb.AppendLine("站台角落有人支起一块防水布，摆着几罐没标签的补给。");
+                sb.AppendLine("检修廊的防护用品柜还亮着，里面放着几罐应急石英粉。");
                 sb.AppendLine();
                 sb.AppendLine("[1] 买一罐石英粉 · " + Pricing.Apply(150) + " 信用点（石化抗性 +5%）");
                 sb.AppendLine("[2] 摆摆手走过去");
             }
             else if (_event == 1)
             {
-                sb.AppendLine("一个裹着毯子的人坐在长椅上，盯着你看。");
+                sb.AppendLine("夜班检修工蹲在电缆边，正招手让你搭把手。");
                 sb.AppendLine();
-                sb.AppendLine("[1] 伸手要钱");
+                sb.AppendLine("[1] 帮忙接好线路，领取工钱");
                 sb.AppendLine("[2] 听他说说这条隧道");
             }
             else

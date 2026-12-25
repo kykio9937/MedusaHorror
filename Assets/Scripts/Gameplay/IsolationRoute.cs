@@ -173,11 +173,11 @@ public class IsolationRoute:MonoBehaviour{
          var door=obstacle.collider.GetComponentInParent<FacilityDoor>();
          if(door && !door.Open && door.clearance<=Access)
          {
-             guideText=obstacle.distance<1.9f?"对准蓝灯下的门 · 按 E 开门":label+" · 前往蓝灯门";
+             guideText=obstacle.distance<1.9f?"对准蓝灯下的门 · 按 F 开门":label+" · 前往蓝灯门";
              return;
          }
      }
-     if(!onward && distance<1.85f && zone<2)guideText=label+" · 对准后按 E";
+     if(!onward && distance<1.85f && zone<2)guideText=label+" · 对准后按 F";
      else if(bend)guideText=label+" · "+heading+" "+dir.magnitude.ToString("F1")+" 米至转角";
      else guideText=label+" · "+heading+" "+distance.ToString("F1")+" 米";
  }

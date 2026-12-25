@@ -49,8 +49,8 @@ namespace MedusaHorror.EditorTools
                 {
                     var names=File.ReadAllLines(Work+"/save-files.txt");foreach(var f in Directory.GetFiles(Application.persistentDataPath))if(!names.Contains(Path.GetFileName(f)))File.Delete(f);
                     foreach(var n in names){string a=Work+"/SaveBackup/"+n,b=Path.Combine(Application.persistentDataPath,n);File.Copy(a,b,true);if(!File.ReadAllBytes(a).SequenceEqual(File.ReadAllBytes(b)))throw new Exception("存档恢复不一致");}
-                    File.AppendAllText(Work+"/result.txt","\n用户原存档与检查点逐文件恢复一致。\n");EditorSceneManager.OpenScene(SessionState.GetString(Key+".scene","Assets/Scenes/W1_Hospital.unity"));
-                }finally{SessionState.SetBool(Key,false);}
+                    File.AppendAllText(Work+"/result.txt","\n用户原存档与检查点逐文件恢复一致。\n");var original=SessionState.GetString(Key+".scene","");if(!string.IsNullOrEmpty(original))EditorSceneManager.OpenScene(original);
+                }finally{SessionState.SetBool(Key,false);if(Application.isBatchMode)EditorApplication.Exit(File.ReadAllText(Work+"/result.txt").Contains("错误=0")?0:1);}
             }
         }
         static T Find<T>()where T:UnityEngine.Object=>UnityEngine.Object.FindObjectOfType<T>();
@@ -160,7 +160,7 @@ namespace MedusaHorror.EditorTools
                     _money=Wallet.Coins;Owner.Interact(0,true);Advance();
                     Check(SaveSystem.Data.neonContractClaimed&&Wallet.Coins==_money+600,"可选支线交付只发600信用点");
                     _money=Wallet.Coins;Owner.Interact(0,true);Advance();Check(Wallet.Coins==_money,"重复交付不重复发奖励");
-                    var player=Find<PlayerPetrify>();player.value=50;Point(4).Interact();Point(4).Interact();Check(Wallet.Coins==_money+150&&player.value<=15,"危险区补给恢复石化且不能重复领取");
+                    SaveSystem.Data.health=50;Point(4).Interact();Point(4).Interact();Check(Wallet.Coins==_money+150&&SaveSystem.Data.health==85,"危险区补给恢复生命且不能重复领取");
                     Shot("exploration");Point(0).Interact();Find<NeonContractPanel>().SaveOnly();CheckpointSystem.Load();Next(15);
                 }
                 else if(_stage==15&&!SceneLoader.IsLoading&&elapsed>4&&Owner!=null&&Owner.Points.Count==6)

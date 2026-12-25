@@ -26,8 +26,8 @@ namespace MedusaHorror.UI
                     Add("东区 · 营房",new Vector3(1149,108,1073),new Vector3(23,12,16),4);
                     Add("南区 · 菜园",new Vector3(1080,108,1033),new Vector3(20,12,18),4);
                     Add("南区 · 净水站",new Vector3(1101,108,1033),new Vector3(22,12,18),4);
-                    Add("旧村庄",new Vector3(1207,106,1227),new Vector3(44,18,47),3);
-                    Add("通往旧村的道路",new Vector3(1177,106,1185),new Vector3(73,18,38),2);
+                    Add("旧村庄",new Vector3(1457,106,1227),new Vector3(44,18,47),3);
+                    Add("旧村庄",new Vector3(1456,106,1149),new Vector3(113,26,304),2);
                     foreach(var captain in Object.FindObjectsOfType<GuardCaptain>())Add("保安队驻地",captain.transform.position+Vector3.up*2,new Vector3(10,8,10),5);
                     foreach(var entrance in Object.FindObjectsOfType<WorldTravelPoint>())
                         Add(entrance.trainingHub?"试炼与训练接入区":entrance.destination=="W0_Base"?"保安队训练场入口":entrance.destination=="W1_Hospital"?"试炼接入区":entrance.destination=="W2_Wasteland"?"荒原出入口":"交通门广场",entrance.transform.position+Vector3.up*2,new Vector3(7,8,7),10);
@@ -37,10 +37,13 @@ namespace MedusaHorror.UI
                 case "W2_Wasteland":
                     SceneName = "旧村庄";
                     var campfire=GameObject.Find("SquareCampfire");
-                    var center=campfire!=null?campfire.transform.position:new Vector3(1207.8f,104.1f,1233.2f);
+                    var center=campfire!=null?campfire.transform.position:new Vector3(1457.8f,104.1f,1233.2f);
                     Add("村庄中央广场", center+Vector3.up*2, new Vector3(32, 8, 32)); break;
                 case "W3_Subway":
-                    SceneName = "列车中转站";
+                    SceneName = "城际中转站";
+                    Add("南端换乘天桥",new Vector3(5,5,-34),new Vector3(30,10,18));
+                    Add("东站台 · 登车区",new Vector3(13,1,-10),new Vector3(10,7,30));
+                    Add("西站台 · 站务区",new Vector3(-4,1,-10),new Vector3(9,7,30));
                     Add("西侧平行通廊", new Vector3(-9.45f, 2, 0), new Vector3(9.2f, 6, 36));
                     Add("南侧站台", new Vector3(0, 2, -23), new Vector3(8.5f, 6, 22));
                     Add("北侧站台", new Vector3(0, 2, 23), new Vector3(8.5f, 6, 22)); break;
@@ -96,6 +99,15 @@ namespace MedusaHorror.UI
             foreach (var area in _areas)
                 if (area.priority > priority && area.bounds.Contains(position)) { result = area.name; priority = area.priority; }
             if (result != null) return result;
+            if (_scene=="W2_Stronghold"){
+                var p=new Vector3(position.x,0,position.z);
+                var road=VillageTrail.Line;
+                for(int i=3;i<road.Length-1;i++){
+                    var delta=road[i+1]-road[i];
+                    if((p-road[i]-delta*Mathf.Clamp01(Vector3.Dot(p-road[i],delta)/delta.sqrMagnitude)).sqrMagnitude<64)return "通往旧村的道路";
+                }
+                if(p.x>1181||p.x<991||p.z>1166||p.z<1013)return "荒原野外";
+            }
             switch (_scene)
             {
                 case "W1_Hospital": return position.y > 6.5f ? "二楼公共通道" : "一楼住院走廊";

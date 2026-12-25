@@ -6,7 +6,7 @@ namespace MedusaHorror.Gameplay
 {
     /// <summary>
     /// W3 列车：一节可以自由走动的科幻车厢，窗外是不断后退的霓虹城景与光轨。
-    /// 车厢建在场景远处（不受站台几何影响），玩家从站台车门按 E 上车。
+    /// 车厢建在场景远处（不受站台几何影响），玩家从站台车门按 F 上车。
     /// </summary>
     public class TrainRide : MonoBehaviour
     {
@@ -24,8 +24,8 @@ namespace MedusaHorror.Gameplay
         public string nextScene = "W4_NeonStreet";
 
         [Header("落点")]
-        public Vector3 boardPoint = new Vector3(0f, 0.15f, 3f);   // 相对车厢中心
-        public Vector3 leavePoint = new Vector3(0f, 0.15f, 10.6f);
+        public Vector3 boardPoint = new Vector3(0f, 0.15f, -2.4f);   // 相对车厢中心
+        public Vector3 leavePoint = new Vector3(0f, 1.1f, 13.4f);
 
         public bool Riding { get; private set; }
         public Vector3 StationReturn { get; set; }
@@ -36,7 +36,7 @@ namespace MedusaHorror.Gameplay
         Transform[] _city;
         Transform[] _arches;
         Transform _player;
-        Transform _holoRoot;
+
         Transform _passTrain;
         float _passZ;
         float _time;
@@ -84,166 +84,58 @@ namespace MedusaHorror.Gameplay
             _cabin = new GameObject("Cabin").transform;
             _cabin.SetParent(transform, false);
 
-            var hull = Mat(HullDark, 0f, 1f, 0.72f, 0.55f);
-            var panel = Mat(HullMid, 0f, 1f, 0.62f, 0.40f);
-            var rib = Mat(HullLight, 0f, 1f, 0.68f, 0.65f);
-            var cyan = Mat(NeonCyan, 2.8f, 1f, 0.5f, 0.2f);
-            var blue = Mat(NeonBlue, 2.0f, 1f, 0.5f, 0.2f);
-            var soft = Mat(NeonSoft, 1.6f, 1f, 0.5f, 0.2f);
-            var seat = Mat(SeatColor, 0f, 1f, 0.45f, 0.15f);
+            // Leartes SM_Train_A 的原点位于转向架附近。旋转后，地面在 2.07 m，车厢中点在 14.30 m。
+            var car=Instantiate(Resources.Load<GameObject>("Transit/PassengerCar"),_cabin,false);
+            car.transform.localRotation=Quaternion.Euler(0,90,0);
+            car.transform.localPosition=new Vector3(0,-2.07f,-14.30f);
+            foreach(var c in car.GetComponentsInChildren<Collider>(true))c.enabled=false;
+            foreach(var lod in car.GetComponentsInChildren<LODGroup>())lod.ForceLOD(0);
 
-            // 地板 / 天花板
-            Slab("Floor", new Vector3(0f, -0.05f, 0f), new Vector3(width, 0.1f, length), hull, _cabin);
-            Slab("Ceiling", new Vector3(0f, height, 0f), new Vector3(width, 0.1f, length), hull, _cabin);
-
-            // 地板两条贯穿灯带
-            for (int side = -1; side <= 1; side += 2)
-                Slab("FloorGlow" + side, new Vector3(side * (width * 0.5f - 0.42f), 0.004f, 0f),
-                    new Vector3(0.09f, 0.01f, length - 0.8f), cyan, _cabin, false);
-
-            // 中央顶灯长条 + 两侧暖色副灯
-            Slab("CeilStrip", new Vector3(0f, height - 0.055f, 0f),
-                new Vector3(0.42f, 0.03f, length - 1.2f), cyan, _cabin, false);
-            for (int side = -1; side <= 1; side += 2)
-                Slab("CeilStrip2" + side, new Vector3(side * 1.55f, height - 0.055f, 0f),
-                    new Vector3(0.10f, 0.03f, length - 1.6f), soft, _cabin, false);
-
-            // 顶部横向加强肋
-            for (float z = -length * 0.5f + 1.5f; z < length * 0.5f - 1f; z += 3f)
-                Slab("CeilRib_" + Mathf.RoundToInt(z), new Vector3(0f, height - 0.09f, z),
-                    new Vector3(width - 0.5f, 0.10f, 0.14f), rib, _cabin, false);
-
-            // 两侧：下部装甲 + 上部大窗 + 窗框灯带
-            float winBottom = 0.95f, winTop = 2.42f;
-            for (int side = -1; side <= 1; side += 2)
+            // 碰撞保持静止，避免车身视觉晃动拖动玩家。
+            void Barrier(Vector3 center,Vector3 size)
             {
-                float x = side * (width * 0.5f);
-
-                Slab("HullLow" + side, new Vector3(x, winBottom * 0.5f, 0f),
-                    new Vector3(0.12f, winBottom, length), hull, _cabin);
-                Slab("HullHigh" + side, new Vector3(x, (winTop + height) * 0.5f, 0f),
-                    new Vector3(0.12f, height - winTop, length), hull, _cabin);
-
-                Slab("Skirt" + side, new Vector3(x + side * 0.09f, 0.42f, 0f),
-                    new Vector3(0.06f, 0.72f, length - 0.4f), panel, _cabin, false);
-
-                Slab("TrimLow" + side, new Vector3(x - side * 0.08f, winBottom - 0.06f, 0f),
-                    new Vector3(0.06f, 0.07f, length - 0.5f), cyan, _cabin, false);
-                Slab("TrimHigh" + side, new Vector3(x - side * 0.08f, winTop + 0.06f, 0f),
-                    new Vector3(0.05f, 0.05f, length - 0.5f), blue, _cabin, false);
-
-                int bays = 8;
-                float seg = length / bays;
-                for (int i = 0; i <= bays; i++)
-                {
-                    float z = -length * 0.5f + i * seg;
-                    Slab("Mullion" + side + "_" + i, new Vector3(x - side * 0.04f, (winBottom + winTop) * 0.5f, z),
-                        new Vector3(0.16f, winTop - winBottom + 0.1f, 0.18f), rib, _cabin);
-                }
-
-                var glass = Slab("Glass" + side, new Vector3(x, (winBottom + winTop) * 0.5f, 0f),
-                    new Vector3(0.04f, winTop - winBottom, length - 0.4f),
-                    Mat(new Color(0.62f, 0.88f, 1.00f), 0f, 0.09f, 0.9f), _cabin, false);
-                Object.Destroy(glass.GetComponent<Collider>());
+                var box=gameObject.AddComponent<BoxCollider>();
+                box.center=center;
+                box.size=size;
             }
-
-            // 前后端墙 + 气密门
-            for (int end = -1; end <= 1; end += 2)
+            Barrier(new Vector3(0,-.1f,0),new Vector3(3.8f,.2f,28.8f));
+            Barrier(new Vector3(0,3.21f,0),new Vector3(3.8f,.2f,28.8f));
+            foreach(int side in new[]{-1,1})
             {
-                float z = end * length * 0.5f;
-                Slab("EndWall" + end, new Vector3(0f, height * 0.5f, z),
-                    new Vector3(width, height, 0.14f), hull, _cabin);
-                Slab("EndDoorFrame" + end, new Vector3(0f, 1.15f, z - end * 0.09f),
-                    new Vector3(1.5f, 2.3f, 0.06f), rib, _cabin, false);
-                Slab("EndDoorGlow" + end, new Vector3(0f, 1.15f, z - end * 0.13f),
-                    new Vector3(1.24f, 2.14f, 0.03f), cyan, _cabin, false);
-                for (int leaf = -1; leaf <= 1; leaf += 2)
-                    Slab("EndDoorLeaf" + end + "_" + leaf,
-                        new Vector3(leaf * 0.33f, 1.15f, z - end * 0.16f),
-                        new Vector3(0.62f, 2.10f, 0.05f), panel, _cabin, false);
-                Slab("EndScreen" + end, new Vector3(0f, 2.72f, z - end * 0.12f),
-                    new Vector3(1.05f, 0.30f, 0.03f), blue, _cabin, false);
+                Barrier(new Vector3(0,1.5f,side*14.15f),new Vector3(3.8f,3,.24f));
+                Barrier(new Vector3(side*1.82f,1.5f,0),new Vector3(.15f,3,28.6f));
+                Barrier(new Vector3(side*1.46f,.48f,0),new Vector3(.86f,.96f,28.6f));
             }
-
-            // 座椅：两侧悬浮式座椅
-            for (int side = -1; side <= 1; side += 2)
+            for(int i=-3;i<=3;i++)
             {
-                float x = side * (width * 0.5f - 0.58f);
-                for (float z = -length * 0.5f + 2.2f; z < length * 0.5f - 1.6f; z += 2.1f)
-                {
-                    Slab("SeatBase" + side + "_" + z, new Vector3(x, 0.44f, z),
-                        new Vector3(0.92f, 0.14f, 1.5f), seat, _cabin);
-                    Slab("SeatBack" + side + "_" + z, new Vector3(x + side * 0.40f, 0.86f, z),
-                        new Vector3(0.14f, 0.92f, 1.5f), seat, _cabin);
-                    Slab("SeatGlow" + side + "_" + z, new Vector3(x - side * 0.42f, 0.40f, z),
-                        new Vector3(0.05f, 0.05f, 1.42f), cyan, _cabin, false);
-                    Slab("SeatLeg" + side + "_" + z, new Vector3(x + side * 0.2f, 0.20f, z),
-                        new Vector3(0.14f, 0.40f, 0.9f), rib, _cabin, false);
-                }
+                var lamp=new GameObject("车内照明").AddComponent<Light>();
+                lamp.transform.SetParent(_cabin,false);
+                lamp.transform.localPosition=new Vector3(0,2.53f,i*4);
+                lamp.range=5.8f;
+                lamp.intensity=1.12f;
+                lamp.color=new Color(.94f,.97f,1);
+                lamp.renderMode=LightRenderMode.ForcePixel;
             }
-
-            // 中央扶手立杆 + 顶部滑轨
-            var barMat = Mat(HullLight, 0f, 1f, 0.85f, 0.9f);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                Slab("Rail" + side, new Vector3(side * 1.12f, height - 0.42f, 0f),
-                    new Vector3(0.06f, 0.06f, length - 1.2f), barMat, _cabin, false);
-                Slab("RailGlow" + side, new Vector3(side * 1.12f, height - 0.50f, 0f),
-                    new Vector3(0.03f, 0.02f, length - 1.4f), blue, _cabin, false);
-                for (float z = -length * 0.5f + 2.5f; z < length * 0.5f - 1f; z += 4.5f)
-                    Slab("RailPost" + side + "_" + Mathf.RoundToInt(z),
-                        new Vector3(side * 1.12f, height - 0.20f, z),
-                        new Vector3(0.06f, 0.42f, 0.06f), barMat, _cabin, false);
-            }
-
-            // 顶灯点光源
-            for (float z = -length * 0.5f + 3f; z < length * 0.5f; z += 6f)
-            {
-                var lightGo = new GameObject("CeilLight");
-                lightGo.transform.SetParent(_cabin, false);
-                lightGo.transform.localPosition = new Vector3(0f, height - 0.2f, z);
-                var l = lightGo.AddComponent<Light>();
-                l.type = LightType.Point;
-                l.range = 9f;
-                l.intensity = 1.15f;
-                l.color = new Color(0.72f, 0.94f, 1f);
-                l.shadows = LightShadows.None;
-            }
-
-            // 车厢中央的全息环
-            _holoRoot = new GameObject("HoloRing").transform;
-            _holoRoot.SetParent(_cabin, false);
-            _holoRoot.localPosition = new Vector3(0f, 2.45f, 0f);
-            int segs = 20;
-            for (int i = 0; i < segs; i++)
-            {
-                float a = i * Mathf.PI * 2f / segs;
-                var seg = Slab("HoloSeg" + i,
-                    new Vector3(Mathf.Cos(a) * 1.05f, 0f, Mathf.Sin(a) * 1.05f),
-                    new Vector3(0.06f, 0.02f, 0.34f), cyan, _holoRoot, false);
-                seg.transform.localRotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg + 90f, 0f);
-            }
-            Slab("HoloCore", new Vector3(0f, 0.55f, 0f), new Vector3(0.16f, 0.5f, 0.16f), blue, _holoRoot, false);
-            Slab("HoloBeam", new Vector3(0f, -0.9f, 0f), new Vector3(0.05f, 1.8f, 0.05f),
-                Mat(NeonCyan, 1.2f, 0.35f), _holoRoot, false);
 
             BuildScenery();
 
             // 车厢前端的下车交互点
             var leaveGo = new GameObject("TrainLeavePoint");
             leaveGo.transform.SetParent(_cabin, false);
-            leaveGo.transform.localPosition = new Vector3(0f, 1.1f, length * 0.5f - 0.9f);
+            leaveGo.transform.localPosition = leavePoint;
             var lc = leaveGo.AddComponent<BoxCollider>();
             lc.isTrigger = true;
             lc.size = new Vector3(1.8f, 2.4f, 1.0f);
             leaveGo.AddComponent<TrainLeavePoint>();
             var relayPrefab=Resources.Load<GameObject>("Transit/RelayTerminal");
-            var relay=relayPrefab!=null?Instantiate(relayPrefab,_cabin,false):Slab("TrainRelayConsole",new Vector3(1.65f,.8f,2.2f),new Vector3(.35f,1.2f,.65f),panel,_cabin);
-            if(relayPrefab!=null){relay.transform.localPosition=new Vector3(1.1f,.35f,4.7f);relay.transform.localRotation=Quaternion.Euler(0,-90,0);}
+            var relay=Instantiate(relayPrefab,_cabin,false);
+            relay.transform.localPosition=new Vector3(1.42f,.02f,3.65f);
+            relay.transform.localRotation=Quaternion.Euler(0,-90,0);
+            foreach(var c in relay.GetComponentsInChildren<Collider>(true))c.isTrigger=true;
             relay.AddComponent<TrainRelayPoint>();
-            var display=new GameObject("JourneyDisplay");display.transform.SetParent(_cabin,false);display.transform.localPosition=new Vector3(0,2.3f,7.8f);
+            var display=new GameObject("JourneyDisplay");display.transform.SetParent(_cabin,false);display.transform.localPosition=new Vector3(0,2.36f,13.94f);
             display.transform.localRotation=Quaternion.identity;
-            _journeyDisplay=display.AddComponent<TextMesh>();_journeyDisplay.font=UI.CjkFont.Get();_journeyDisplay.fontSize=40;_journeyDisplay.characterSize=.025f;_journeyDisplay.anchor=TextAnchor.MiddleCenter;
+            _journeyDisplay=display.AddComponent<TextMesh>();_journeyDisplay.font=UI.CjkFont.Get();_journeyDisplay.fontSize=40;_journeyDisplay.characterSize=.042f;_journeyDisplay.anchor=TextAnchor.MiddleCenter;
             display.GetComponent<MeshRenderer>().sharedMaterial=_journeyDisplay.font.material;
         }
 
@@ -252,37 +144,34 @@ namespace MedusaHorror.Gameplay
             _sceneryRoot = new GameObject("Scenery").transform;
             _sceneryRoot.SetParent(transform, false);
 
-            // 窗外：霓虹楼块（几何体，透过窗户一定看得见）
-            var bldMat = Mat(new Color(0.045f, 0.05f, 0.075f), 0f, 1f, 0.45f, 0.35f);
-            var winCyan = Mat(NeonCyan, 2.4f);
-            var winBlue = Mat(NeonBlue, 2.2f);
-            var winSoft = Mat(NeonSoft, 2.0f);
-            var beaconMat = Mat(new Color(1f, 0.30f, 0.28f), 2.6f);
-
+            var concrete=Mat(new Color(.14f,.17f,.21f),.22f);
+            var edge=Mat(new Color(1,.52f,.15f),1.4f);
+            Slab("RailBed",new Vector3(0,-.65f,0),new Vector3(32,.5f,360),concrete,_sceneryRoot,false);
+            foreach(int side in new[]{-1,1})
+            {
+                Slab("Viaduct",new Vector3(side*5,.05f,0),new Vector3(.35f,1,360),concrete,_sceneryRoot,false);
+                Slab("SafetyLine",new Vector3(side*5,.58f,0),new Vector3(.37f,.055f,360),edge,_sceneryRoot,false);
+                Slab("Rail",new Vector3(10.5f+side,-.26f,0),new Vector3(.14f,.28f,360),concrete,_sceneryRoot,false);
+            }
+            var towers=new GameObject[3];
+            for(int i=0;i<towers.Length;i++)towers[i]=Resources.Load<GameObject>("Transit/City"+(1+i));
             _city = new Transform[24];
             var cityRnd = new System.Random(90210);
-            for (int i = 0; i < _city.Length; i++)
+            for (int i=0;i<_city.Length;i++)
             {
-                var b = new GameObject("Bld" + i).transform;
-                b.SetParent(_sceneryRoot, false);
-                int side = (i % 2 == 0) ? -1 : 1;
-                float h = 6f + (float)cityRnd.NextDouble() * 12f;
-                float w = 5f + (float)cityRnd.NextDouble() * 5f;
-                b.localPosition = new Vector3(side * (11.5f + (float)cityRnd.NextDouble() * 6f), h * 0.5f, -168f + i * 14f);
-
-                Slab("Body", Vector3.zero, new Vector3(w, h, w), bldMat, b, false);
-
-                var stripMat = cityRnd.Next(3) == 0 ? winSoft : (cityRnd.Next(2) == 0 ? winCyan : winBlue);
-                for (int k = 0; k < 2; k++)
-                {
-                    float sx = (k == 0 ? -1f : 1f) * (w * 0.5f + 0.02f) * (side < 0 ? 1f : -1f);
-                    Slab("Strip" + k, new Vector3(sx, 0f, (float)(cityRnd.NextDouble() - 0.5) * w * 0.6f),
-                        new Vector3(0.06f, h * 0.85f, 0.35f), stripMat, b, false);
-                }
-                Slab("Beacon", new Vector3(0f, h * 0.5f + 0.15f, 0f),
-                    new Vector3(0.5f, 0.3f, 0.5f), beaconMat, b, false);
-
-                _city[i] = b;
+                var b=new GameObject("Skyline"+i).transform;
+                b.SetParent(_sceneryRoot,false);
+                if(!towers[i%3]){Destroy(b.gameObject);continue;}
+                var building=Instantiate(towers[i%3],b,false);
+                foreach(var c in building.GetComponentsInChildren<Collider>())c.enabled=false;
+                var rs=building.GetComponentsInChildren<Renderer>();
+                var bounds=rs[0].bounds;
+                foreach(var r in rs)bounds.Encapsulate(r.bounds);
+                building.transform.localScale*=Mathf.Min(18/bounds.size.x,13/bounds.size.z);
+                bounds=rs[0].bounds;foreach(var r in rs)bounds.Encapsulate(r.bounds);
+                building.transform.position+=b.position-bounds.center;
+                b.localPosition=new Vector3(i%2==0?26:42,(float)cityRnd.NextDouble()*5,-168+i*14);
+                _city[i]=b;
             }
 
             // 隧道光环：整圈发光框，从头顶掠过，速度感主要靠它
@@ -319,6 +208,12 @@ namespace MedusaHorror.Gameplay
 
             // 对面轨道上驶过的第二辆列车
             BuildPassingTrain();
+            foreach(var arch in _arches)
+            {
+                Slab("ServiceWall",new Vector3(-7.8f,3.3f,0),new Vector3(.4f,8,16),concrete,arch,false);
+                Slab("ServiceLine",new Vector3(-7.55f,1.4f,0),new Vector3(.1f,.15f,16),edge,arch,false);
+                Slab("Overpass",new Vector3(0,7.5f,0),new Vector3(16,.35f,16),concrete,arch,false);
+            }
         }
 
         /// <summary>窗外掠过的另一辆列车：对面轨道，速度更快。</summary>
@@ -327,22 +222,10 @@ namespace MedusaHorror.Gameplay
             var root = new GameObject("PassingTrain").transform;
             root.SetParent(_sceneryRoot, false);
 
-            var hull = Mat(new Color(0.09f, 0.10f, 0.13f), 0f, 1f, 0.8f, 0.6f);
-            var win = Mat(new Color(0.35f, 0.85f, 1f), 2.2f);
-
-            float len = 26f, w = 3.0f, h = 3.0f;
-            Slab("Hull", new Vector3(0f, 1.6f, 0f), new Vector3(w, h, len), hull, root, false);
-            Slab("Nose", new Vector3(0f, 1.6f, len * 0.5f + 0.4f), new Vector3(w * 0.8f, h * 0.8f, 0.9f), hull, root, false);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                Slab("WinBand" + side, new Vector3(side * (w * 0.5f + 0.01f), 2.05f, 0f),
-                    new Vector3(0.03f, 0.42f, len - 2.5f), win, root, false);
-                Slab("UnderGlow" + side, new Vector3(side * (w * 0.5f + 0.01f), 0.45f, 0f),
-                    new Vector3(0.03f, 0.08f, len - 1f), Mat(NeonCyan, 2.4f), root, false);
-            }
-            Slab("HeadLight", new Vector3(0f, 1.4f, len * 0.5f + 0.86f), new Vector3(1.4f, 0.22f, 0.06f),
-                Mat(new Color(1f, 0.95f, 0.85f), 3.2f), root, false);
-
+            var passing=Instantiate(Resources.Load<GameObject>("Transit/PassengerCar"),root,false);
+            passing.transform.localRotation=Quaternion.Euler(0,-90,0);
+            passing.transform.localPosition=new Vector3(0,-2.07f,14.3f);
+            foreach(var c in passing.GetComponentsInChildren<Collider>(true))c.enabled=false;
             root.localPosition = new Vector3(10.5f, 0f, 40f);
             _passTrain = root;
             _passZ = 40f;
@@ -405,6 +288,7 @@ namespace MedusaHorror.Gameplay
             _relayFault=false;
             UI.ObjectiveHud.Ensure().Show("已登车 · 留意广播与目的地显示",0,0);
             TeleportPlayer(transform.TransformPoint(boardPoint));
+            _player.GetComponent<ThirdPersonController>()?.SetYaw(transform.eulerAngles.y);
             AudioDirector.Instance?.Play(SfxId.DoorOpen, 0.7f, 0.9f);
             UI.StoryBanner.Show("列车启动", "气密门合拢。目的地：" + SceneLoader.DisplayName(nextScene) + "。窗外的灯光开始后退。", 3.2f);
         }
@@ -440,8 +324,8 @@ namespace MedusaHorror.Gameplay
             if(!SaveSystem.Data.trainRelayInspected)
             {
                 SaveSystem.Data.trainRelayInspected=true;SaveSystem.Save();
-                UI.StoryBanner.ShowUrgent("配电检查完成","发现辅助供电跳闸。再次对准终端按 E，复位线路。",4);
-                UI.ObjectiveHud.Ensure().Show("车载配电 · 按 E 复位线路",1,2);return;
+                UI.StoryBanner.ShowUrgent("配电检查完成","发现辅助供电跳闸。再次对准终端按 F，复位线路。",4);
+                UI.ObjectiveHud.Ensure().Show("车载配电 · 按 F 复位线路",1,2);return;
             }
             SaveSystem.Data.trainRelayRestored=true;SaveSystem.Save();_relayFault=false;
             CheckpointSystem.Capture("列车供电恢复 · 凭票继续");
@@ -516,10 +400,6 @@ namespace MedusaHorror.Gameplay
                 _passTrain.localPosition = new Vector3(10.5f, 0f, _passZ);
             }
 
-            // 全息环旋转
-            if (_holoRoot != null)
-                _holoRoot.localRotation = Quaternion.Euler(0f, _time * 42f, 0f);
-
             // 车厢轻微晃动
             if (_cabin != null && Riding&&!_relayFault)
             {
@@ -537,7 +417,7 @@ namespace MedusaHorror.Gameplay
                     if(!_relayFault)
                     {
                         _relayFault=true;AudioDirector.Instance?.Play(SfxId.DoorLocked,.7f,.7f);
-                        UI.StoryBanner.ShowUrgent("列车异常停车","广播：辅助供电跳闸。请查看车厢中央靠右的配电终端，靠近并按 E 检查。",7);
+                        UI.StoryBanner.ShowUrgent("列车异常停车","广播：辅助供电跳闸。请查看车厢中央靠右的配电终端，靠近并按 F 检查。",7);
                         UI.ObjectiveHud.Ensure().Show("异常停车 · 检查右侧配电终端",0,2);
                     }
                     return;
@@ -552,7 +432,7 @@ namespace MedusaHorror.Gameplay
         void OnDestroy(){if(Instance==this)Instance=null;foreach(var material in _ownedMaterials)if(material!=null)Destroy(material);}
     }
 
-    /// <summary>站台上的车门：按 E 上车。</summary>
+    /// <summary>站台上的车门：按 F 上车。</summary>
     public class TrainBoardPoint : MonoBehaviour, IInteractable
     {
         public Vector3 stationReturn;
@@ -562,7 +442,7 @@ namespace MedusaHorror.Gameplay
         {
             get
             {
-                return TrainRide.Instance != null && TrainRide.Instance.Riding ? "列车 · 已在车上" : "列车 · 选择目的地（车票 " + fare + " 信用点起）";
+                return TrainRide.Instance != null && TrainRide.Instance.Riding ? "列车 · 已在车上" : "列车 · 选择目的地（单程 " + TransitJourney.TicketPrice + " 信用点）";
             }
         }
 
@@ -575,10 +455,10 @@ namespace MedusaHorror.Gameplay
         }
     }
 
-    /// <summary>车厢前端的车门：按 E 下车回到站台。</summary>
+    /// <summary>车厢前端的车门：按 F 下车回到站台。</summary>
     public class TrainLeavePoint : MonoBehaviour, IInteractable
     {
-        public string Hint { get { return "中止行程 · 返回站台并退票（E）"; } }
+        public string Hint { get { return "中止行程 · 返回站台并退票（F）"; } }
         public bool CanInteract { get { return TrainRide.Instance!=null&&TrainRide.Instance.Riding&&!SceneLoader.IsLoading&&!InputReader.blocked; } }
 
         public void Interact()
@@ -588,7 +468,7 @@ namespace MedusaHorror.Gameplay
     }
     public sealed class TrainRelayPoint:MonoBehaviour,IInteractable
     {
-        public string Hint=>SaveSystem.Data.trainRelayInspected?"车载配电 · 按 E 复位线路":"车载配电 · 按 E 检查故障";
+        public string Hint=>SaveSystem.Data.trainRelayInspected?"车载配电 · 按 F 复位线路":"车载配电 · 按 F 检查故障";
         public bool CanInteract=>TrainRide.Instance!=null&&TrainRide.Instance.RelayFault&&!InputReader.blocked;
         float _next;
         public void Interact(){if(!CanInteract||Time.time<_next)return;_next=Time.time+.4f;TrainRide.Instance.InspectRelay();}

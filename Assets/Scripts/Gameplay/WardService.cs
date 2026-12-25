@@ -16,7 +16,7 @@ namespace MedusaHorror.Gameplay
         Vector3 closed;
         float next;
         const string Job = "ward_power";
-        static readonly string[] labels = { "升起北门", "净水井 · 饮水", "温床 · 采收口粮", "检查备用发电机", "军械库 · 补充弹药", "北门岗 · 查看布防", "角台 · 查看战况", "营房 · 急救", "值班台 · 恢复供电", "探照灯", "集市 · 购买补给" };
+        static readonly string[] labels = { "升起北门", "净水井 · 饮水", "温床 · 采收口粮", "检查备用发电机", "军械库 · 补充弹药", "北门岗 · 查看布防", "角台 · 查看战况", "营房 · 急救", "值班台 · 接取可选巡检", "探照灯", "集市 · 购买补给" };
         public bool CanInteract => !DialogueSystem.IsOpen && !SceneLoader.IsLoading;
         public string Hint {
             get {
@@ -58,18 +58,21 @@ namespace MedusaHorror.Gameplay
                     if(Raised && Occupied()){LootToast.Show("门下有人，无法降闸");return;}
                     Raised=!Raised;next=Time.time+.4f;return;
                 case Use.Dispatch:
-                    if(!QuestSystem.Accepted(Job)){QuestSystem.Accept(Job);StoryBanner.Show("夜班巡检","南区净水井没电了。去南墙内侧检查发电机，再回北门岗交班。",7);return;}
+                    if(!QuestSystem.Accepted(Job)){QuestSystem.Accept(Job);if(d.wardGeneratorOnline){QuestSystem.Report(QuestKind.Reach,"ward_online");LootToast.Show("已有供电记录，可直接交班");return;}StoryBanner.Show("夜班巡检","南区净水井没电了。去南墙内侧检查发电机，再回北门岗交班。",7);return;}
                     if(QuestSystem.Ready(Job)&&!QuestSystem.Claimed(Job)){QuestSystem.Claim(Job);LootToast.Show("巡检已交班，奖励已结算");return;}
                     StoryBanner.Show("北门值班台",QuestSystem.Claimed(Job)?"供水正常。西侧有集市，东侧可训练和补充弹药。":"检查南区发电机，再回来交班。",6);return;
                 case Use.Generator:
-                    if(!QuestSystem.Accepted(Job)){LootToast.Show("先到北门内侧值班台领取巡检任务");return;}
+                    if(!QuestSystem.Accepted(Job)){
+                        d.wardGeneratorOnline=true;SaveSystem.Save();
+                        LootToast.Show("净水井供电正常 · 可在北门岗登记巡检");return;
+                    }
                     if(!QuestSystem.Ready(Job)&&!QuestSystem.Claimed(Job)){QuestSystem.Report(QuestKind.Reach,"ward_online");LootToast.Show("净水井供电恢复，返回北门岗交班");return;}
                     LootToast.Show("机组运行中，净水井供电正常");return;
                 case Use.Garden:
                     if(d.hunger>=100){LootToast.Show("饱食值已满");return;}
                     d.hunger=Mathf.Min(100,d.hunger+30);next=Time.time+120;LootToast.Show("食用蔬菜，恢复饱食");break;
                 case Use.Pump:
-                    if(!QuestSystem.Ready(Job)&&!QuestSystem.Claimed(Job)){LootToast.Show("水泵停机，前往北门岗接取巡检");return;}
+                    if(!d.wardGeneratorOnline&&!QuestSystem.Ready(Job)&&!QuestSystem.Claimed(Job)){LootToast.Show("水泵停机 · 检查南墙菜园旁的发电机");return;}
                     if(d.thirst>=100){LootToast.Show("饮水值已满");return;}
                     d.thirst=Mathf.Min(100,d.thirst+40);next=Time.time+60;LootToast.Show("已饮用净水");break;
                 case Use.Bunk:

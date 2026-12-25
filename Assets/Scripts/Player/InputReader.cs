@@ -53,7 +53,7 @@ namespace MedusaHorror.Player
         /// <summary>本帧是否按下跳跃（空格）</summary>
         public bool JumpPressed { get; private set; }
 
-        /// <summary>本帧是否按下交互键（E）</summary>
+        /// <summary>本帧是否按下交互键（F）</summary>
         public bool InteractPressed { get; private set; }
 
         /// <summary>本帧是否按下开火键（鼠标左键，仅在光标锁定时有效）</summary>
@@ -145,7 +145,7 @@ namespace MedusaHorror.Player
                 if (kb.aKey.isPressed) move.x -= 1f;
                 run = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
                 jump = kb.spaceKey.wasPressedThisFrame;
-                interact = kb.eKey.wasPressedThisFrame;
+                interact = kb.fKey.wasPressedThisFrame;
                 reload = kb.rKey.wasPressedThisFrame;
                 w1 = kb.digit1Key.wasPressedThisFrame;
                 w2 = kb.digit2Key.wasPressedThisFrame;

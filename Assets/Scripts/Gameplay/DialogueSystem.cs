@@ -9,7 +9,7 @@ using MedusaHorror.UI;
 namespace MedusaHorror.Gameplay
 {
     /// <summary>
-    /// NPC 对话系统：底部对话框 + 打字机文本，E / 左键推进，播完回调。
+    /// NPC 对话系统：底部对话框 + 打字机文本，F / 左键推进，播完回调。
     /// 对话期间屏蔽移动与开火，但不打断已有 UI。
     /// </summary>
     public class DialogueSystem : MonoBehaviour
@@ -106,7 +106,7 @@ namespace MedusaHorror.Gameplay
                 if (_typedChars >= line.Length)
                 {
                     _lineComplete = true;
-                    if (_hintText != null) _hintText.text = _index < _lines.Length - 1 ? "[E] 继续" : "[E] 结束";
+                    if (_hintText != null) _hintText.text = _index < _lines.Length - 1 ? "[F] 继续" : "[F] 结束";
                 }
             }
 
@@ -115,9 +115,9 @@ namespace MedusaHorror.Gameplay
             {
 #if ENABLE_INPUT_SYSTEM
                 var kb=UnityEngine.InputSystem.Keyboard.current;var mouse=UnityEngine.InputSystem.Mouse.current;
-                advance=(kb!=null&&(kb.eKey.wasPressedThisFrame||kb.spaceKey.wasPressedThisFrame))||(mouse!=null&&mouse.leftButton.wasPressedThisFrame);
+                advance=(kb!=null&&(kb.fKey.wasPressedThisFrame||kb.spaceKey.wasPressedThisFrame))||(mouse!=null&&mouse.leftButton.wasPressedThisFrame);
 #else
-                advance = Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0);
+                advance = Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0);
 #endif
                 if (advance) _lastAdvanceTime = Time.time;
             }
@@ -129,7 +129,7 @@ namespace MedusaHorror.Gameplay
                 _typedChars = line.Length;
                 _lineComplete = true;
                 if (_bodyText != null) _bodyText.text = line;
-                if (_hintText != null) _hintText.text = _index < _lines.Length - 1 ? "[E] 继续" : "[E] 结束";
+                if (_hintText != null) _hintText.text = _index < _lines.Length - 1 ? "[F] 继续" : "[F] 结束";
                 return;
             }
 

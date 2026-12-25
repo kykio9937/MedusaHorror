@@ -66,7 +66,7 @@ public class IsolationSmoke:MonoBehaviour{
  yield return null;
  aim=null;
  yield return new WaitForSeconds(.65f);
- if(door.Open)Debug.Log("TEST E opened "+door.name+" "+!door.barrier.enabled);
+ if(door.Open)Debug.Log("TEST F opened "+door.name+" "+!door.barrier.enabled);
  }
  }}
  body.Move(Vector3.ClampMagnitude(delta,.06f)-Vector3.up*.05f);

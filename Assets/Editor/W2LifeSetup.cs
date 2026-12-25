@@ -93,8 +93,8 @@ public static class W2LifeSetup
         EditorSceneManager.SaveScene(city);AssetDatabase.SaveAssets();RealisticFortressIntegration.Finish();
         // Add residents to the existing village scene without replacing its art or previous quests.
         var wild=EditorSceneManager.OpenScene("Assets/Scenes/W2_Wasteland.unity");var oldResidents=GameObject.Find("W2Residents");if(oldResidents!=null)UnityEngine.Object.DestroyImmediate(oldResidents);var village=new GameObject("W2Residents");
-        Physics.SyncTransforms();AddNpc(village.transform,"w2_village_radio",Models[1],Ground(new Vector3(1204,105,1238)),controller);AddNpc(village.transform,"w2_village_record",Models[2],Ground(new Vector3(1212,105,1238)),controller);
-        Site(village.transform,"w2_medic",Ground(new Vector3(1212,105,1230)),"核对旧村药箱");Site(village.transform,"w2_village_radio",Ground(new Vector3(1205,105,1284)),"恢复北端信号终端");Site(village.transform,"w2_village_record",Ground(new Vector3(1184,106,1041)),"查阅餐馆居民名册");
+        Physics.SyncTransforms();AddNpc(village.transform,"w2_village_radio",Models[1],Ground(new Vector3(1454,105,1220)),controller);AddNpc(village.transform,"w2_village_record",Models[2],Ground(new Vector3(1459,105,1228)),controller);
+        Site(village.transform,"w2_medic",Ground(new Vector3(1462,105,1226)),"核对旧村药箱");Site(village.transform,"w2_village_radio",Ground(new Vector3(1453,106,1264)),"恢复北端信号终端");Site(village.transform,"w2_village_record",Ground(new Vector3(1432,106,1048)),"查阅餐馆居民名册");
         EditorSceneManager.SaveScene(wild);AssetDatabase.SaveAssets();File.WriteAllText(Work+"/W2生活玩法接入.txt",report.ToString());EditorSceneManager.OpenScene(Target);
     }
     static Vector3 Reach(Vector3 p,Vector3 spawn)
@@ -104,7 +104,7 @@ public static class W2LifeSetup
     {
         var wild=EditorSceneManager.OpenScene("Assets/Scenes/W2_Wasteland.unity");Physics.SyncTransforms();
         foreach(var n in UnityEngine.Object.FindObjectsOfType<NpcQuestGiver>().Where(n=>n.transform.parent!=null&&n.transform.parent.name=="W2Residents")){var p=n.transform.position;p.y=104.3f;n.transform.position=Ground(p);}
-        var record=UnityEngine.Object.FindObjectsOfType<W2QuestSite>().Single(s=>s.questId=="w2_village_record");record.transform.position=Ground(new Vector3(1184,105.8f,1041));
+        var record=UnityEngine.Object.FindObjectsOfType<W2QuestSite>().Single(s=>s.questId=="w2_village_record");record.transform.position=Ground(new Vector3(1432,105.8f,1048));
         EditorSceneManager.SaveScene(wild);EditorSceneManager.OpenScene(Target);File.WriteAllText(Work+"/W2生活最终检查.txt",string.Join("\n",UnityEngine.Object.FindObjectsOfType<WorldTravelPoint>().Select(p=>p.label+" "+p.transform.position))+"\n队长="+UnityEngine.Object.FindObjectOfType<GuardCaptain>().transform.position+"\n房门="+UnityEngine.Object.FindObjectsOfType<DoorInteractable>().Length);
     }
     public static void Review()

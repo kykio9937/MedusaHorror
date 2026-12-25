@@ -247,7 +247,7 @@ namespace MedusaHorror.Core
                 case "W1_Hospital": return "无名医院";
                 case "W2_Stronghold": return "荒原堡垒";
                 case "W2_Wasteland": return "野外 · 旧村庄";
-                case "W3_Subway": return "W3 · 地下铁";
+                case "W3_Subway": return "W3 · 城际中转站";
                 case "W4_NeonStreet": return "W4 · 霓虹街区";
                 case "W5_AlienGate": return "W5 · 外星星门";
                 case "MainMenu": return "主菜单";

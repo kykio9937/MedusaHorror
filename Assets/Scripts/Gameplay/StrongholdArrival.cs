@@ -20,7 +20,7 @@ namespace MedusaHorror.Gameplay
                 var cc=player.GetComponent<CharacterController>();cc.enabled=false;player.transform.position=arrival;cc.enabled=true;
             }
             GuardCaptain.ShowObjective();
-            // 队长所有剧情由玩家靠近后按 E 发起，抵达主城不再自动打开对话。
+            // 队长所有剧情由玩家靠近后按 F 发起，抵达主城不再自动打开对话。
         }
     }
 }

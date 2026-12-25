@@ -34,7 +34,7 @@ namespace MedusaHorror.Gameplay
             if(scene==CampaignRoute.City)
             {
                 var gate=UnityEngine.Object.FindObjectsOfType<WorldTravelPoint>().FirstOrDefault(p=>p.destination==CampaignRoute.Station);
-                point=data.fortressOutcome>=3?new Vector3(1207.8f,104.4f,1225.2f):gate!=null?gate.transform.position+gate.transform.forward*4:new Vector3(1080,109,1100);
+                point=data.fortressOutcome>=3?MedusaHorror.Gameplay.VillageTrail.Safe:gate!=null?gate.transform.position+gate.transform.forward*4:new Vector3(1080,109,1100);
             }
             if(UnityEngine.AI.NavMesh.SamplePosition(point,out var nav,8,UnityEngine.AI.NavMesh.AllAreas))point=nav.position+Vector3.up*.15f;
             data.health=data.wanderer?85:100;data.hunger=data.thirst=100;
