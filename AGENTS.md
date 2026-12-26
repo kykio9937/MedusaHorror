@@ -1,4 +1,8 @@
-# MedusaHorror 开发与演示验收
+# EmberFrontier（余烬边界）开发与演示验收
+
+- 内部项目标识：`EmberFrontier`
+- 游戏主题名称：`余烬边界`
+- 旧的 `MedusaHorror` C# 命名空间和存档兼容键暂时保留，禁止未经迁移计划直接重命名。
 
 ## 跨对话交接
 

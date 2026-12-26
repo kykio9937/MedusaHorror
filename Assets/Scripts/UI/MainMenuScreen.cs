@@ -144,7 +144,7 @@ namespace MedusaHorror.UI
             title.font=_font;
             title.fontSize=92;
             title.fontStyle=FontStyle.Bold;
-            title.text="美 杜 莎";
+            title.text=MedusaHorror.Core.GameIdentity.DisplayName;
             title.color=new Color(1,.945f,.855f);
             title.alignment=TextAnchor.MiddleLeft;
             title.raycastTarget=false;
