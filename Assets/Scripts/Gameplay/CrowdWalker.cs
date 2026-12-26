@@ -13,7 +13,8 @@ namespace MedusaHorror.Gameplay
         int _dir = 1;
         float _wait;
         Animator _anim;
-        bool _hasSpeedParam;
+        bool _hasSpeedParam, _hasMovingParam;
+        static readonly int MovingHash = Animator.StringToHash("Moving");
         static readonly int SpeedHash = Animator.StringToHash("Speed");
 
         void Awake()
@@ -24,7 +25,13 @@ namespace MedusaHorror.Gameplay
                 // 位移由脚本控制，root motion 会把 NPC 带偏
                 _anim.applyRootMotion = false;
                 var ps = _anim.parameters;
-                for (int i = 0; i < ps.Length; i++) if (ps[i].nameHash == SpeedHash) _hasSpeedParam = true;
+                foreach (var parameter in ps)
+                {
+                    if (parameter.nameHash == SpeedHash && parameter.type == AnimatorControllerParameterType.Float)
+                        _hasSpeedParam = true;
+                    if (parameter.nameHash == MovingHash && parameter.type == AnimatorControllerParameterType.Bool)
+                        _hasMovingParam = true;
+                }
             }
             // 关掉模型包自带的玩家脚本，避免行人也响应键鼠
             var mbs = GetComponentsInChildren<MonoBehaviour>(true);
@@ -62,6 +69,13 @@ namespace MedusaHorror.Gameplay
             next = 1;
         }
 
+        void SetWalking(bool walking)
+        {
+            if (!_anim) return;
+            if (_hasSpeedParam) _anim.SetFloat(SpeedHash, walking ? speed : 0f);
+            if (_hasMovingParam) _anim.SetBool(MovingHash, walking);
+        }
+
         void Update()
         {
             if (_wait > 0f) { _wait -= Time.deltaTime; return; }
@@ -78,14 +92,14 @@ namespace MedusaHorror.Gameplay
                 _dir = -_dir;
                 if (HasRoute) next += _dir;
                 _wait = pauseAtEnd;
-                if (_anim && _hasSpeedParam) _anim.SetFloat(SpeedHash, 0f);
+                SetWalking(false);
                 return;
             }
             transform.position = Vector3.MoveTowards(transform.position, target, speed * Time.deltaTime);
             d.y = 0;
             if (d.sqrMagnitude > .001f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), 6f * Time.deltaTime);
-            if (_anim && _hasSpeedParam) _anim.SetFloat(SpeedHash, speed);
+            SetWalking(true);
         }
     }
 }

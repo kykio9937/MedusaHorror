@@ -20,7 +20,8 @@ public static class CastSetup {
  }
  }
  static void Dress(Component root,string file,float height,bool boss=false){
- if(root.transform.Find("StoryCast_"+file))return;
+ // 保留已按剧情单独选定的角色，避免重跑旧工具时覆盖或叠加 Omar。
+ if(root.transform.Cast<Transform>().Any(t=>t.name.StartsWith("StoryCast_",System.StringComparison.Ordinal)))return;
  var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(Find(file+".prefab"));
  var old=root.GetComponentsInChildren<Renderer>(true);
  var anim=root.GetComponentInChildren<Animator>(true);
