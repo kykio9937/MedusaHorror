@@ -119,3 +119,6 @@ regress_run.log
 /Assets/Resources/CombatFall.fbx*
 /Assets/StationLife/*.tga
 /Assets/StationLife/*.tga.meta
+
+/Assets/Resources/Melee2Sword/
+/Assets/Resources/Melee2Sword.meta

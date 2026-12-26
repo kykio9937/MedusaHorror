@@ -116,6 +116,41 @@ namespace MedusaHorror.Player
             Solve(_upperL,_lowerL,_handL,_upperLengthL,_lowerLengthL,new Vector3(-.22f,-.30f-stow*.30f,.08f),new Vector3(-.43f,-.55f,.04f),left,support*_leftRotation);
             MaxArmLengthError=Mathf.Max(Mathf.Abs(Vector3.Distance(_upperR.position,_lowerR.position)-_upperLengthR),Mathf.Abs(Vector3.Distance(_lowerR.position,_handR.position)-_lowerLengthR),Mathf.Abs(Vector3.Distance(_upperL.position,_lowerL.position)-_upperLengthL),Mathf.Abs(Vector3.Distance(_lowerL.position,_handL.position)-_lowerLengthL));
         }
+        [Tooltip("使用 Omar 采样的 Melee 2 前两刀。关闭后使用原轨迹。")]
+        public bool useMelee2Sword = true;
+        [System.Serializable] struct GripSample { public Vector3 wrist, blade; }
+        [System.Serializable] class GripTrack { public GripSample[] frames = null; }
+        readonly GripTrack[] tracks = new GripTrack[2];
+
+        void LoadGripTracks()
+        {
+            for (int i = 0; i < tracks.Length; i++)
+            {
+                var asset = Resources.Load<TextAsset>("Melee2Sword/SwordFPS@Attack" + (2-i));
+                var track = asset ? JsonUtility.FromJson<GripTrack>(asset.text) : null;
+                if (track?.frames?.Length == 51) tracks[i] = track;
+            }
+        }
+
+        // 60 Hz 采样。按剑尖最前伸帧分段变速，沿用武器的顿帧与伤害时钟。
+        void SampleCut(int step, float t, float contact, out Vector3 hand, out Quaternion blade)
+        {
+            var frames = tracks[step].frames;
+            float hit = step == 0 ? 21 : 24;
+            float frame = t < contact ? hit*t/contact
+                : Mathf.Lerp(hit, 50, Mathf.InverseLerp(contact, 1, t));
+            int i = Mathf.Min((int)frame, 49);
+            var p = Vector3.Lerp(frames[i].wrist, frames[i+1].wrist, frame-i);
+            var d = Vector3.Slerp(frames[i].blade, frames[i+1].blade, frame-i);
+            // 原片横扫末端超出镜头，缩小横向幅度并给近裁面留余量。
+            p.x *= .70f;
+            p.z = .18f + .68f*p.z;
+            p.y = .80f*p.y - .045f;
+            float blend = Mathf.SmoothStep(0, 1, t/.27f);
+            hand = Vector3.Lerp(origin, p, blend);
+            blade = Quaternion.Slerp(initialRot, Quaternion.FromToRotation(Vector3.up, d), blend);
+        }
+
         int swingId=-1;
         Vector3 origin;
         Quaternion initialRot;
@@ -157,6 +192,12 @@ namespace MedusaHorror.Player
             var through=Quaternion.Euler(heavy?74:65,0,reverse?10:-10);
             float wrist=Mathf.SmoothStep(0,1,Mathf.InverseLerp(wind+.045f,contact+.25f,t));
             var blade=Quaternion.Slerp(Quaternion.Slerp(windRot,through,wrist),Quaternion.Slerp(through,end,wrist),wrist);
+            if (useMelee2Sword && step >= 0 && step < tracks.Length && tracks[step] != null)
+            {
+                SampleCut(step, t, contact, out hand, out blade);
+                finish = hand;
+                end = blade;
+            }
             if(_melee.IsRecovering)
             {
                 // 松手后使用阻尼收回，收招后半段逐步交还实时待机与步态。
@@ -212,6 +253,7 @@ namespace MedusaHorror.Player
             _leftRotation=GripFrame(animator,map,false);
             CacheGrip(animator,map,true);
             CacheGrip(animator,map,false);
+            LoadGripTracks();
             _motion=new FirstPersonMotion(transform,_melee,_loadout);
             var armBones=new HashSet<Transform>();
             foreach(var root in new[]{animator.GetBoneTransform(HumanBodyBones.RightUpperArm),animator.GetBoneTransform(HumanBodyBones.LeftUpperArm)})
