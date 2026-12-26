@@ -14,7 +14,7 @@ public static class PerfBuildTools
     const string ReqFile = @"E:\UnityProjects\MedusaHorror\Library\perf_build.req";
     const string ResFile = @"E:\UnityProjects\MedusaHorror\Library\perf_build.res";
     const string OutDir = @"E:\UnityProjects\MedusaHorror\Builds\perf_v0";
-    const string ExePath = @"E:\UnityProjects\MedusaHorror\Builds\perf_v0\MedusaHorror.exe";
+    const string ExePath = @"E:\UnityProjects\MedusaHorror\Builds\perf_v0\EmberFrontier.exe";
 
     static PerfBuildTools()
     {
