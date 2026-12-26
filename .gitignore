@@ -102,3 +102,16 @@ regress_run.log
 /Assets/Resources/SwordTrial20.meta
 /Assets/Resources/UI/HeatMenu/
 /Assets/Resources/UI/HeatMenu.meta
+
+# 本机第三方素材，仓库仅保留场景、脚本和素材记录，恢复路径见 docs/素材使用记录.md
+/Assets/Airport_Terminal_Scene/
+/Assets/Airport_Terminal_Scene.meta
+/Assets/LowPolyCaverns/
+/Assets/LowPolyCaverns.meta
+/Assets/Resources/Melee2Sword/
+/Assets/Resources/Melee2Sword.meta
+/Assets/Resources/CombatFall.fbx
+/Assets/Resources/CombatFall.fbx.meta
+/Assets/SkyportArt/
+/Assets/StationLife/*.tga
+/Assets/StationLife/*.tga.meta

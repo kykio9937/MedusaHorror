@@ -7,7 +7,7 @@ public static class InterviewBuild
         var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
             scenes=EditorBuildSettings.scenes.Where(s=>s.enabled).Select(s=>s.path).ToArray(),
             target=BuildTarget.StandaloneWindows64,
-            locationPathName="E:/UnityProjects/PlayerAnimationWork/Interview23/Build/EmberFrontier.exe",
+            locationPathName="E:/UnityProjects/PlayerAnimationWork/Interview28/Build/EmberFrontier.exe",
 =======
             locationPathName="E:/UnityProjects/PlayerAnimationWork/Interview27/Build/EmberFrontier.exe",
 >>>>>>> 676240f (统一 Windows 演示包文件名为 EmberFrontier)
