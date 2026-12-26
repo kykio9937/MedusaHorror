@@ -110,6 +110,7 @@ namespace MedusaHorror.UI
             {
                 if(world=="W4_NeonStreet")
                 {
+                    _sb.AppendLine(NeonExperience.MainObjective);
                     var area=LevelMinimap.Instance?.CurrentArea;
                     if(TrainRide.Instance&&TrainRide.Instance.Riding)
                         _sb.AppendLine(TrainRide.Instance.RelayFault?"配电故障 · 靠近配电箱按 F 检修":"空轨行驶中 · 等待到站");

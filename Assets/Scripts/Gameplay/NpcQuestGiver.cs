@@ -31,6 +31,15 @@ namespace MedusaHorror.Gameplay
         void Awake()
         {
             _lockPos = transform.position;
+            if (gameObject.scene.name == "W4_NeonStreet" && def.id == "w4_home_light"
+                && !GetComponent<CapsuleCollider>())
+            {
+                var interaction = gameObject.AddComponent<CapsuleCollider>();
+                interaction.isTrigger = true;
+                interaction.center = Vector3.up * .85f;
+                interaction.height = 1.7f;
+                interaction.radius = .36f;
+            }
             if(gameObject.scene.name=="W2_Stronghold"||gameObject.scene.name=="W4_NeonStreet"||gameObject.scene.name=="W5_AlienGate")
                 def.requires="";
             if (string.IsNullOrEmpty(def.id))

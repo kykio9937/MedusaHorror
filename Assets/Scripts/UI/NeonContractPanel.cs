@@ -55,9 +55,9 @@ namespace MedusaHorror.UI
         public void SaveOnly(){Close();LootToast.Show(CheckpointSystem.Capture("街区联络台 · 自由探索")?"检查点已保存 · 未接取新委托":"检查点保存失败");}
         public void Explain()
         {
-            Close();DialogueSystem.Ensure().Play("街区生活",new[]{"南侧商店区可整备和保存，北侧街巷有污染体。利用掩体，留意生命值；不必清空敌人，可以绕行、搜集或撤退。",
-                "应急补给每份存档限领一次。危险街区另有遗留物资，可恢复部分生命并取得信用点。污染体被清除后，过一段时间还可能出现。",
-                "所有列车单程200信用点，返回堡垒同样收费。交通接入点返回中转站，在列车入口选站购票。可选委托不会封锁交通线。"});
+            Close();DialogueSystem.Ensure().Play("街区生活",new[]{"南侧商店区可购物和保存。巡防队与西市商会因备用线路发生纠纷，联络台正在收集双方的记录。",
+                "应急补给每份存档限领一次。街区各处的遗留物资可补充信用点和消耗品。",
+                "南港可免费接驳中转站，直达堡垒或异星单程200信用点。在登车口选站购票。"});
         }
         public void Close(){_input.Close();if(_instance==this)_instance=null;Destroy(gameObject);}
         void Update()

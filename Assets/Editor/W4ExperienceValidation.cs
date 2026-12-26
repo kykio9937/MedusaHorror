@@ -19,8 +19,8 @@ namespace MedusaHorror.EditorTools
     {
         const string Key="Medusa.W4Experience",Work=W4ExperienceSetup.Work;
         static readonly StringBuilder Report=new StringBuilder();
-        static int _stage,_checks,_errors,_warnings,_money,_hits;
-        static double _since;static Monster _target;static Vector3 _pausedPosition;
+        static int _stage,_checks,_errors,_warnings,_money;
+        static double _since;
         static W4ExperienceValidation()
         {
             EditorApplication.update+=Tick;EditorApplication.playModeStateChanged+=State;
@@ -79,14 +79,14 @@ namespace MedusaHorror.EditorTools
             {
                 double elapsed=EditorApplication.timeSinceStartup-_since;
                 if(elapsed>70)throw new TimeoutException("W4阶段"+_stage);
-                if(_stage==0&&elapsed>12&&Owner!=null&&Owner.Points.Count==6)
+                if(_stage==0&&elapsed>12&&Owner!=null&&Owner.Points.Count==9)
                 {
                     Check(!SaveSystem.Data.neonContractAccepted&&LevelObjective.Active==null,"W4默认自由探索，不强制接取或完成任务");
                     Check(CampaignRoute.CanTravel("W4_NeonStreet",CampaignRoute.Station,out var reason),"未接支线也能撤离至中转站");
                     Check(!CampaignRoute.CanTravel("W4_NeonStreet",CampaignRoute.City,out reason),"旧直达堡垒路线不能绕过列车购票");
                     Check(Find<ExitPortal>().nextSceneOverride==CampaignRoute.Station,"出口保持返回交通线");
                     Report.AppendLine("初始状态 time="+Time.time+" inputBlocked="+InputReader.blocked+" flow="+GameFlow.Instance.State+" player="+Find<ThirdPersonController>().transform.position);
-                    Check(UnityEngine.Object.FindObjectsOfType<Monster>().Length>0,"不接任务也有自由探索污染体");
+                    Check(UnityEngine.Object.FindObjectsOfType<Monster>().Length==0,"首次进入城区没有怪物");
                     var player=Find<ThirdPersonController>();NavMesh.SamplePosition(player.transform.position,out var start,3,NavMesh.AllAreas);
                     foreach(var point in Owner.Points)
                     {
@@ -101,7 +101,7 @@ namespace MedusaHorror.EditorTools
                 else if(_stage==1&&elapsed>.3){PressE();Next(2);}
                 else if(_stage==2&&elapsed>.4)
                 {
-                    Check(NeonContractPanel.IsOpen&&InputReader.blocked&&Cursor.visible,"真实E键打开可用鼠标的可选委托面板");Shot("contract-panel");
+                    Check(NeonContractPanel.IsOpen&&InputReader.blocked&&Cursor.visible,"模拟 F 键打开可用鼠标的可选委托面板");Shot("contract-panel");
                     Find<NeonContractPanel>().SaveOnly();Check(!SaveSystem.Data.neonContractAccepted&&CheckpointSystem.HasCheckpoint,"仅保存不会接取支线");
                     Check(!InputReader.blocked,"关闭联络台恢复游戏输入");Point(0).Interact();Next(3);
                 }
@@ -115,11 +115,11 @@ namespace MedusaHorror.EditorTools
                 else if(_stage==4&&elapsed>.3){PressE();Next(5);}
                 else if(_stage==5&&elapsed>.3)
                 {
-                    Check(SaveSystem.Data.neonRelayMask==1,"真实E键读取西侧供电记录");Point(1).Interact();Check(SaveSystem.Data.neonRelayMask==1,"重复调查不增加进度");
+                    Check(SaveSystem.Data.neonRelayMask==1,"模拟 F 键读取西侧供电记录");Point(1).Interact();Check(SaveSystem.Data.neonRelayMask==1,"重复调查不增加进度");
                     Check(CampaignRoute.CanTravel("W4_NeonStreet",CampaignRoute.Station,out var reason),"支线进行中仍可离开");
                     CheckpointSystem.Load();Next(6);
                 }
-                else if(_stage==6&&!SceneLoader.IsLoading&&elapsed>4&&Owner!=null&&Owner.Points.Count==6)
+                else if(_stage==6&&!SceneLoader.IsLoading&&elapsed>4&&Owner!=null&&Owner.Points.Count==9)
                 {
                     Check(SaveSystem.Data.neonRelayMask==1&&Wallet.Coins==700,"调查检查点恢复支线和补给金额");
                     Point(3).Interact();Check(Wallet.Coins==700,"读档后不重复领取应急补给");FacePoint(2);Next(7);
@@ -127,45 +127,17 @@ namespace MedusaHorror.EditorTools
                 else if(_stage==7&&elapsed>.3){PressE();Next(8);}
                 else if(_stage==8&&elapsed>.5)
                 {
-                    Check(NeonExperience.RelaysDone&&Owner.Guards.Count==3,"两处记录读完生成三只支线污染体");
-                    var renderer=Owner.Guards[0].GetComponentsInChildren<Renderer>().First(r=>r.name=="Torso");var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block);
-                    Check(block.GetColor("_Color").r<.8f,"污染体保留石质暗色而非全白材质");
-                    _target=Owner.Guards[0];_pausedPosition=_target.transform.position;GameFlow.Ensure().Pause();Next(9);
-                }
-                else if(_stage==9&&elapsed>.6)
-                {
-                    Check(Vector3.Distance(_target.transform.position,_pausedPosition)<.15f,"暂停时污染体停止移动");GameFlow.Ensure().Resume();
-                    Warp(_target.transform.position+Vector3.back*1.4f);Shot("combat");_hits=Find<MeleeWeapon>().TotalHits;InputReader.debugOverrideEnabled=true;InputReader.debugFire=true;InputReader.debugFireHeld=true;Next(10);
-                }
-                else if(_stage==10&&elapsed>1.5)
-                {
-                    Check(Find<MeleeWeapon>().TotalHits>_hits,"实际左键输入路径可用剑命中支线污染体");InputReader.debugFire=false;InputReader.debugFireHeld=false;
-                    if(_target!=null)_target.TakeDamage(10000);Next(11);
-                }
-                else if(_stage==11&&elapsed>.3)
-                {
-                    Check(SaveSystem.Data.neonGuardMask!=0,"击败污染体写入支线进度");
-                    Warp(new Vector3(-20,1.1f,-62));CheckpointSystem.Capture("支线战斗中断");
-                    GameFlow.Ensure().Fail("W4验收死亡","测试支线战斗读档");Next(12);
-                }
-                else if(_stage==12&&elapsed>.3){GameFlow.Ensure().LoadCheckpoint();Next(13);}
-                else if(_stage==13&&!SceneLoader.IsLoading&&elapsed>4&&Owner!=null&&Owner.Points.Count==6)
-                {
-                    Check(SaveSystem.Data.neonGuardMask!=0&&Owner.Guards.Count<3,"死亡读档保留击败进度，不重刷已击败目标");
-                    foreach(var guard in Owner.Guards.ToArray())if(guard!=null)guard.TakeDamage(10000);Next(14);
-                }
-                else if(_stage==14&&elapsed>.4)
-                {
-                    Check(NeonExperience.ReadyToClaim,"剩余污染体清除后可交付");
+                    Check(NeonExperience.ReadyToClaim,"两处调查完成后可交付");
+                    Check(UnityEngine.Object.FindObjectsOfType<Monster>().Length==0,"调查完成后城区没有怪物");
                     _money=Wallet.Coins;Owner.Interact(0,true);Advance();
                     Check(SaveSystem.Data.neonContractClaimed&&Wallet.Coins==_money+600,"可选支线交付只发600信用点");
                     _money=Wallet.Coins;Owner.Interact(0,true);Advance();Check(Wallet.Coins==_money,"重复交付不重复发奖励");
                     SaveSystem.Data.health=50;Point(4).Interact();Point(4).Interact();Check(Wallet.Coins==_money+150&&SaveSystem.Data.health==85,"危险区补给恢复生命且不能重复领取");
                     Shot("exploration");Point(0).Interact();Find<NeonContractPanel>().SaveOnly();CheckpointSystem.Load();Next(15);
                 }
-                else if(_stage==15&&!SceneLoader.IsLoading&&elapsed>4&&Owner!=null&&Owner.Points.Count==6)
+                else if(_stage==15&&!SceneLoader.IsLoading&&elapsed>4&&Owner!=null&&Owner.Points.Count==9)
                 {
-                    Check(SaveSystem.Data.neonContractClaimed&&Owner.Guards.Count==0,"完成后的读档不重刷支线或重发奖励");
+                    Check(SaveSystem.Data.neonContractClaimed&&UnityEngine.Object.FindObjectsOfType<Monster>().Length==0,"完成后的读档不重刷支线或重发奖励");
                     _money=Wallet.Coins;Point(4).Interact();Check(Wallet.Coins==_money,"已搜集补给跨读档保持用尽");
                     Check(!SaveSystem.IsCleared("W4_NeonStreet"),"可选支线不冒充强制主线通关");
                     var weapon=UnityEngine.Object.FindObjectsOfType<ShopPoint>().First(p=>p.kind==ShopPoint.ShopKind.Weapon);weapon.Interact();Shot("shop");Next(16);

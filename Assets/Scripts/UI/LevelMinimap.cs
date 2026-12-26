@@ -209,6 +209,11 @@ namespace MedusaHorror.UI
                 if(p.IsCurrentTarget)targets[p.transform]=Kind.Item;
                 else if(p.id==0)targets[p.transform]=Kind.Shop;
                 else if(p.HasSupply)targets[p.transform]=Kind.Item;
+            if (_scene == "W4_NeonStreet" && _floor == 0 && NeonExperience.Instance)
+            {
+                var target = NeonExperience.Instance.MainTarget;
+                if (target) targets[target] = Kind.Mission;
+            }
             foreach(var p in FindObjectsOfType<TrainRelayPoint>())if(p.CanInteract)targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<ShopPoint>())targets[p.transform]=Kind.Shop;
             foreach(var p in FindObjectsOfType<NpcQuestGiver>())if(QuestSystem.Ready(p.def.id))targets[p.transform]=Kind.Item;

@@ -61,6 +61,9 @@ namespace MedusaHorror.Gameplay
             SaveSystem.Save();
             if (door != null) door.Unlock();
 
+            if (houseId == NeonExperience.ApartmentId && gameObject.scene.name == "W4_NeonStreet")
+                CheckpointSystem.Capture("购置霓虹公寓 7B");
+
             LootToast.Show("已购置「" + houseName + "」· 门已解锁");
             var audio = AudioDirector.Instance;
             if (audio != null) audio.PlayAt(SfxId.Pickup, transform.position, 0.9f, 1.1f);
