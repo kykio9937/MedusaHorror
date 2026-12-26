@@ -12,7 +12,9 @@ namespace MedusaHorror.UI
             {
                 case "W2_Stronghold":title="荒原堡垒";sub="高墙之内 · 保安队驻地";break;
                 case "W0_Base":title="保安队训练场";sub="近战练习 / 战术观察训练";break;
-                case "W1_Hospital":title="最后一名幸存者";sub="序章 · 医疗隔离区";break;
+                case "W1_Hospital":
+                    if(MedusaHorror.Core.CheckpointSystem.Duel){title="七号隔离舱";sub="核心实验室 · 击败守望者";break;}
+                    title="最后一名幸存者";sub="序章 · 医疗隔离区";break;
                 case "W2_Wasteland":title="旧村庄";sub="野外探索 · 旧村庄与荒原村道";break;
                 case "W3_Subway":title="列车中转站";sub="查看线路 · 选择目的地 · 留意车内广播";break;
                 case "W4_NeonStreet":title="霓虹街区";sub="自由探索与生存 · 搜集整备 · 可选委托";break;
@@ -20,7 +22,7 @@ namespace MedusaHorror.UI
                 default:StoryBanner.Clear();return;
             }
             StoryBanner.EnterScene(scene.name,title,sub);
-            if(scene.name!="W1_Hospital")return;
+            if(scene.name!="W1_Hospital" || MedusaHorror.Core.CheckpointSystem.Duel || MedusaHorror.Core.CheckpointSystem.Restoring)return;
             foreach(var pickup in Object.FindObjectsOfType<W1ObjectivePickup>())
             {
                 var notice=pickup.GetComponent<ProximityNotice>();if(notice!=null)continue;

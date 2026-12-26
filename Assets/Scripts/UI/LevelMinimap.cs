@@ -150,7 +150,7 @@ namespace MedusaHorror.UI
         }
         void LateUpdate()
         {
-            if(!_available||!_visible)return;
+            if(!_available||!_visible||SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null)return;
             bool blocked=InputReader.blocked||MedusaHorror.Core.SceneLoader.IsLoading;
             _group.alpha=blocked?0:1;if(blocked)return;
             if(InteractionPanelInput.Pressed(KeyCode.M))SetCollapsed(!_collapsed);
@@ -176,12 +176,12 @@ namespace MedusaHorror.UI
             if(_collapsed)return;
             _arrow.localRotation=Quaternion.Euler(0,0,-_player.eulerAngles.y);
             _renderTimer-=Time.unscaledDeltaTime;
-            int floor=_scene=="W1_Hospital"?(_playerPos.y>=13.5f?2:_playerPos.y>=6.5f?1:0):0;
-            if(floor!=_floor){_floor=floor;_renderTimer=0;}
+            int floor=_scene=="W1_Hospital"?(_playerPos.y>=13.5f?2:_playerPos.y>=6.5f?1:0):_scene=="W4_NeonStreet"&&MapLocationResolver.OnPlatform(_playerPos)?1:0;
+            if(floor!=_floor){_floor=floor;_scanTimer=_renderTimer=0;}
             if(_renderTimer<=0)
             {
                 _renderTimer=MapRefreshInterval;_mapCenter=_playerPos;
-                float y=_scene=="W0_Base"?_playerPos.y+6.5f:_scene=="W4_NeonStreet"&&CurrentArea=="霓虹公寓 7B"?3f:_scene=="W1_Hospital"?(_floor==0?4.4f:_floor==1?12.6f:25):_scene=="W3_Subway"?Mathf.Max(3.75f,_playerPos.y+2.5f):_playerPos.y+45;
+                float y=_scene=="W4_NeonStreet"&&_playerPos.z< -100?(_floor==1?23f:6f):_scene=="W0_Base"?_playerPos.y+6.5f:_scene=="W4_NeonStreet"&&CurrentArea=="霓虹公寓 7B"?3f:_scene=="W1_Hospital"?(_floor==0?4.4f:_floor==1?12.6f:25):_scene=="W3_Subway"?Mathf.Max(3.75f,_playerPos.y+2.5f):_playerPos.y+45;
                 _cam.transform.position=new Vector3(_mapCenter.x,y,_mapCenter.z);
                 try{PreRender();_cam.Render();}finally{PostRender();}
             }
@@ -198,7 +198,9 @@ namespace MedusaHorror.UI
             foreach(var p in FindObjectsOfType<BasePortal>())targets[p.transform]=Kind.Exit;
             foreach(var p in FindObjectsOfType<WorldTravelPoint>())targets[p.transform]=Kind.Exit;
             foreach(var p in FindObjectsOfType<CombatViewTraining>())targets[p.transform]=Kind.Shop;
-            foreach(var p in FindObjectsOfType<TrainBoardPoint>())targets[p.transform]=Kind.Train;
+            foreach(var lift in FindObjectsOfType<SkyportLift>())if(lift.upper==(_floor==1))targets[lift.transform]=lift.upper?Kind.Exit:Kind.Train;
+            if(_scene!="W4_NeonStreet"||_floor==1)
+                foreach(var p in FindObjectsOfType<TrainBoardPoint>())targets[p.transform]=Kind.Train;
             foreach(var p in FindObjectsOfType<StationNpcDialogue>())if(p.Tracked)targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<SubwayEncounter>())targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<StationBriefingPoint>())targets[p.transform]=Kind.Shop;
@@ -207,6 +209,11 @@ namespace MedusaHorror.UI
                 if(p.IsCurrentTarget)targets[p.transform]=Kind.Item;
                 else if(p.id==0)targets[p.transform]=Kind.Shop;
                 else if(p.HasSupply)targets[p.transform]=Kind.Item;
+            if (_scene == "W4_NeonStreet" && _floor == 0 && NeonExperience.Instance)
+            {
+                var target = NeonExperience.Instance.MainTarget;
+                if (target) targets[target] = Kind.Mission;
+            }
             foreach(var p in FindObjectsOfType<TrainRelayPoint>())if(p.CanInteract)targets[p.transform]=Kind.Item;
             foreach(var p in FindObjectsOfType<ShopPoint>())targets[p.transform]=Kind.Shop;
             foreach(var p in FindObjectsOfType<NpcQuestGiver>())if(QuestSystem.Ready(p.def.id))targets[p.transform]=Kind.Item;

@@ -217,16 +217,17 @@ namespace MedusaHorror.EditorTools
             player.transform.position = pos;
             player.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            // 碰撞体对齐模型实际包围盒：脚底 = 原点 -0.19，头顶 = 原点 +1.53
-            // 之前沿用 prefab 自带的 CC（center 0.74），脚底比模型低 8cm，角色会陷进地面
-            var cc = player.GetComponent<CharacterController>();
-            if (cc == null) cc = player.AddComponent<CharacterController>();
-            cc.height = 1.72f;
-            cc.radius = 0.34f;
-            cc.center = new Vector3(0f, 0.67f, 0f);
-            cc.skinWidth = 0.03f;
-            cc.slopeLimit = 50f;
-            cc.stepOffset = 0.35f;
+            // 保留统一预制体按 Omar 脚底校准的碰撞体，旧的 Kazuko 中心会让角色悬空。
+            if (!player.GetComponent<CharacterController>())
+            {
+                var cc = player.AddComponent<CharacterController>();
+                cc.height = 1.72f;
+                cc.radius = 0.34f;
+                cc.center = Vector3.up * (cc.height * 0.5f);
+                cc.skinWidth = 0.03f;
+                cc.slopeLimit = 50f;
+                cc.stepOffset = 0.35f;
+            }
             if (player.GetComponent<InputReader>() == null) player.AddComponent<InputReader>();
             if (player.GetComponent<ThirdPersonController>() == null) player.AddComponent<ThirdPersonController>();
             if (player.GetComponent<PlayerInteractor>() == null) player.AddComponent<PlayerInteractor>();

@@ -382,6 +382,9 @@ namespace MedusaHorror.Player
         AnimationMixerPlayable trialMixer;
         AnimationPlayableOutput trialOutput;
         readonly AnimationClipPlayable[] cuts = new AnimationClipPlayable[6];
+        [Tooltip("启用 Melee 2 全身轻击 1、2、3。默认沿用 Synty。")]
+        public bool useMelee2FullBody;
+        bool melee2Active;
         bool trialActive;
         bool joinedCut;
         float reconnectTime = -100f;
@@ -391,10 +394,23 @@ namespace MedusaHorror.Player
         bool StartTrial(int step)
         {
             if (!animator.isHuman || step < 0 || step > 2) return false;
+            if (trialGraph.IsValid() && useMelee2FullBody != melee2Active)
+                trialGraph.Destroy();
             if (!trialGraph.IsValid())
             {
                 var clips = new AnimationClip[6];
-                for (int i=0; i<6; ++i)
+                melee2Active = useMelee2FullBody;
+                if (melee2Active)
+                {
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var clip = Resources.Load<AnimationClip>("Melee2Sword/Sword@LightAttack" + (i+1));
+                        if (!clip || !clip.humanMotion) { melee2Active = false; break; }
+                        clips[i*2] = clips[i*2+1] = clip;
+                    }
+                    if (!melee2Active) System.Array.Clear(clips, 0, clips.Length);
+                }
+                for (int i=0; !melee2Active && i<6; ++i)
                 {
                     string key = "SwordTrial20/" + "ABC"[i/2] + (i%2==1 ? "Return" : "");
                     foreach (var c in Resources.LoadAll<AnimationClip>(key))
@@ -403,7 +419,7 @@ namespace MedusaHorror.Player
                     if (!clips[i]) { Debug.LogWarning("[SwordTrial] missing " + key); return false; }
                     Debug.Log("[SwordTrial] " + key + " " + clips[i].name + " " + clips[i].length);
                 }
-                trialGraph = PlayableGraph.Create("SyntyLightCombo");
+                trialGraph = PlayableGraph.Create(melee2Active ? "Melee2LightCombo" : "SyntyLightCombo");
                 trialMixer = AnimationMixerPlayable.Create(trialGraph,6);
                 for (int i=0;i<6;++i)
                 {
@@ -442,6 +458,17 @@ namespace MedusaHorror.Player
             int index=trialStep*2;
             float t=_melee.CutTime;
             float r=_melee.IsRecovering ? _melee.Recovery01 : 0f;
+            if (melee2Active)
+            {
+                float hitFrame = trialStep == 0 ? 42 : trialStep == 1 ? 37 : 33;
+                float frame = t < _melee.Contact ? hitFrame*t/_melee.Contact
+                    : Mathf.Lerp(hitFrame, hitFrame+18, Mathf.InverseLerp(_melee.Contact,1,t));
+                if (_melee.IsRecovering) frame = Mathf.Lerp(hitFrame+18, 90, r);
+                for (int i = 0; i < 6; i++) trialMixer.SetInputWeight(i, i == index ? 1 : 0);
+                cuts[index].SetTime(frame / 60f);
+                trialOutput.SetWeight(Mathf.SmoothStep(0,1,t/.2f) * (1-Mathf.SmoothStep(0,1,r)));
+                return;
+            }
             // 按住时保留上一刀的末姿，下一刀从同一帧接上。松手后从收招片段开头播放。
             bool pending = _melee.Chaining && trialStep < 2 && releaseAt < 0f;
             if (pending && _melee.IsRecovering) reconnectTime = Time.time;

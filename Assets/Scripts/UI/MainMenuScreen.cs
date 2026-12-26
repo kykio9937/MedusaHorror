@@ -153,7 +153,7 @@ namespace MedusaHorror.UI
             var sub=R("Identity",parent,MenuX+84,250,650,50).gameObject.AddComponent<Text>();
             sub.font=_font;
             sub.fontSize=22;
-            sub.text="M E D U S A    /    H O R R O R";
+            sub.text=MedusaHorror.Core.GameIdentity.EnglishDisplayName.ToUpperInvariant();
             sub.color=NeonYellow;
             sub.alignment=TextAnchor.MiddleLeft;
             sub.raycastTarget=false;

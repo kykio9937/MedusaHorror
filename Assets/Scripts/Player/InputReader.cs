@@ -39,7 +39,7 @@ namespace MedusaHorror.Player
         public static bool debugReload;
         /// <summary>一次性换弹脉冲（编辑器诊断命令用，读取后自动清零）。</summary>
         public static bool debugReloadPulse;
-        public static bool debugInteractPulse;
+        public static bool debugInteractPulse, debugJumpPulse;
 
         /// <summary>移动输入：x = A/D 左右，y = W/S 前后，范围 -1..1，已归一化</summary>
         public Vector2 Move { get; private set; }
@@ -126,6 +126,7 @@ namespace MedusaHorror.Player
                 fireHeld = debugFireHeld;
                 reload = debugReload || debugReloadPulse;
                 interact = debugInteractPulse;
+                jump = debugJumpPulse;
                 if (debugSwitchPulse == 0) { w1 = true; swap = true; }
                 else if (debugSwitchPulse == 1) { w2 = true; swap = true; }
                 ready = true;
@@ -172,7 +173,7 @@ namespace MedusaHorror.Player
 #endif
             }
 
-            if (blocked)
+            if (blocked || MedusaHorror.Gameplay.SkyportLift.Active)
             {
                 move = Vector2.zero;
                 look = Vector2.zero;
@@ -198,7 +199,7 @@ namespace MedusaHorror.Player
             SwitchWeaponPressed = swap;
             debugSwitchPulse = -1;
             debugReloadPulse = false;
-            debugInteractPulse = false;
+            debugInteractPulse = debugJumpPulse = false;
             DevicesReady = ready;
 
             if (!ready && !_warnedOnce)

@@ -57,7 +57,7 @@ public static class W2LifeValidation
                 var captain=UnityEngine.Object.FindObjectOfType<GuardCaptain>();captain.Interact();Check(UnityEngine.Object.FindObjectOfType<CaptainPanel>()!=null,"队长E交互打开任务与世界面板");UnityEngine.Object.FindObjectOfType<CaptainPanel>().Close();
                 door=UnityEngine.Object.FindObjectsOfType<DoorInteractable>().First();Check(UnityEngine.Object.FindObjectsOfType<DoorInteractable>().Length>=10,"原包房屋门扇已独立开放");doorRotation=door.transform.rotation;door.Interact();
                 var cc=player.GetComponent<CharacterController>();cc.enabled=false;player.transform.position=hub.transform.position+Vector3.back*1.4f;cc.enabled=true;player.SetYaw(0);InputReader.blocked=false;Physics.SyncTransforms();
-                var interactor=player.GetComponent<PlayerInteractor>();var selected=typeof(PlayerInteractor).GetMethod("FindTarget",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(interactor,null);Check(selected==hub,"靠近训练入口玩家交互器能选中目标");InputReader.debugInteractPulse=true;Next(1);
+                var interactor=player.GetComponent<PlayerInteractor>();var selected=typeof(PlayerInteractor).GetMethod("FindTarget",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(interactor,null);Check(object.ReferenceEquals(selected,hub),"靠近训练入口玩家交互器能选中目标");InputReader.debugInteractPulse=true;Next(1);
             }
             else if(stage==1)
             {

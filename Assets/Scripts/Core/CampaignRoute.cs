@@ -19,6 +19,8 @@ namespace MedusaHorror.Core
         {
             reason = "";
             if(CheckpointSystem.Restoring)return true;
+            if(source=="W4_NeonStreet"&&(target==City||target=="W5_AlienGate")&&TransitJourney.Destination==target&&TransitJourney.HasTicket&&TrainRide.Instance&&TrainRide.Instance.Riding)return true;
+            if(source=="W4_NeonStreet"&&target==Station)return true;
             if(source==Station&&target==City&&(!TransitJourney.HasTicket||TransitJourney.Destination!=City))
                 reason="返回堡垒需要购买200信用点车票，请前往列车入口。";
             if((source=="W4_NeonStreet"||source=="W5_AlienGate")&&target!=Station&&target!=source&&target!="MainMenu")

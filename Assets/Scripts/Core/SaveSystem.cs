@@ -119,10 +119,11 @@ namespace MedusaHorror.Core
         [Header("霓虹街区委托")]
         public bool neonContractAccepted;
         public int neonRelayMask;
-        public int neonGuardMask;
+        public int neonGuardMask; // 兼容旧存档，当前委托只使用调查记录。
         public bool neonContractClaimed;
         public bool neonEmergencySupplyTaken;
         public int neonScavengeMask;
+        public bool neonHousingGrantReceived;
         [Header("背包")]
         public List<ItemStack> items = new List<ItemStack>();
 

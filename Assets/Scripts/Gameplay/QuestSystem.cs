@@ -117,7 +117,13 @@ namespace MedusaHorror.Gameplay
 
         public static bool Accepted(string id) { return State(id).accepted; }
         public static bool Claimed(string id) { return State(id).claimed; }
-        public static int Progress(string id) { return State(id).progress; }
+        public static int Progress(string id)
+        {
+            var state = State(id);
+            if (id == "w4_home_light" && state.accepted && !state.claimed && Get(id) is QuestDef definition)
+                return Mathf.Min(definition.need, Inventory.Count(definition.targetTag));
+            return state.progress;
+        }
 
         public static void Accept(string id)
         {
@@ -153,7 +159,7 @@ namespace MedusaHorror.Gameplay
         {
             var d = Get(id);
             var s = State(id);
-            return d != null && s.accepted && !s.claimed && s.progress >= d.need;
+            return d != null && s.accepted && !s.claimed && Progress(id) >= d.need;
         }
 
         /// <summary>领取奖励；未达条件或已领过返回 false。</summary>
@@ -162,7 +168,7 @@ namespace MedusaHorror.Gameplay
             var d = Get(id);
             var s = State(id);
             if (d == null || !s.accepted || s.claimed) return false;
-            if (s.progress < d.need) return false;
+            if (Progress(id) < d.need) return false;
             if(d.kind==QuestKind.Collect&&!string.IsNullOrEmpty(d.targetTag)&&Inventory.Count(d.targetTag)<d.need){LootToast.Show("任务物品不在背包中，请先取回遗失物品。");return false;}
 
             s.claimed = true;

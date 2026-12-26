@@ -202,6 +202,18 @@ namespace MedusaHorror.Core
 
         // ---------------- NPC 外观差异化 ----------------
 
+        // 素材包中的头、衣物和骨骼也可能以 NPC 命名，不能把它们当成独立角色。
+        static bool HasAssignedAppearance(Transform root)
+        {
+            if (root.GetComponentInParent<CrowdWalker>(true)) return true;
+            for (var t = root; t; t = t.parent)
+                if (t.name.StartsWith("StoryCast_", System.StringComparison.Ordinal)) return true;
+
+            foreach (Transform child in root)
+                if (child.name.StartsWith("StoryCast_", System.StringComparison.Ordinal)) return true;
+            return false;
+        }
+
         static void SetupNpcVariation()
         {
             var markers = new System.Collections.Generic.List<GameObject>();
@@ -239,6 +251,8 @@ namespace MedusaHorror.Core
                 if (go.GetComponent<MedusaHorror.Player.ThirdPersonController>() != null) continue;
                 if (go.GetComponent<MedusaHorror.Gameplay.PlayerPetrify>() != null) continue;
                 if (go.GetComponent<MedusaHorror.Gameplay.NpcVariation>() != null) continue;
+
+                if (HasAssignedAppearance(go.transform)) continue;
 
                 var v = go.AddComponent<MedusaHorror.Gameplay.NpcVariation>();
                 // 用名字 + 位置生成稳定种子，避免每次进场景换脸

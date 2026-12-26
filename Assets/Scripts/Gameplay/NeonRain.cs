@@ -29,7 +29,11 @@ namespace MedusaHorror.Gameplay
         {
             if (_follow == null) return;
             var p = _follow.position;
-            transform.position = new Vector3(p.x, p.y, p.z);
+            transform.position = p;
+            bool sheltered = (p.z < -127 && p.z > -164 && p.x > -27 && p.x < 17 && p.y < 16)
+                || (p.x < -29.25f && p.x > -34.75f && p.z > -61.5f && p.z < -54.5f && p.y < 4.2f);
+            bool show = rainEnabled && !sheltered;
+            if (_rain.isPlaying != show) ApplyRain(show);
         }
 
         static Material MakeMat(Color c)
@@ -133,7 +137,15 @@ namespace MedusaHorror.Gameplay
         }
 
         /// <summary>调试/性能用：开关雨幕与水花。</summary>
+        bool rainEnabled = true;
+
         public void SetRainEnabled(bool on)
+        {
+            rainEnabled = on;
+            if (!on) ApplyRain(false);
+        }
+
+        void ApplyRain(bool on)
         {
             if (_rain == null) return;
             if (on)

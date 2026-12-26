@@ -49,7 +49,14 @@ namespace MedusaHorror.UI
                     Add("北侧站台", new Vector3(0, 2, 23), new Vector3(8.5f, 6, 22)); break;
                 case "W4_NeonStreet":
                     SceneName = "霓虹街区";
+                    Add("南港航站楼 · 升降舱",new Vector3(0,10,-158),new Vector3(8,23,7),12);
+                    Add("南港航站楼 · 到达厅",new Vector3(-5,5,-145),new Vector3(44,10,36),8);
+                    Add("南港航站楼 · 空轨站台",new Vector3(4,21,-154),new Vector3(64,10,26),8);
+                    Add("南港大道",new Vector3(0,2,-103),new Vector3(10,6,48),4);
                     Add("霓虹公寓 7B", new Vector3(-32, 2, -58), new Vector3(5.5f, 4, 7), 20);
+                    Add("西市 · 配送街",new Vector3(-78,2,-31),new Vector3(54,9,20),4);
+                    Add("北环 · 医护站",new Vector3(-40,2,48),new Vector3(42,9,26),4);
+                    Add("东码头 · 仓储区",new Vector3(54,2,16),new Vector3(38,9,40),4);
                     Add("南侧整备街",new Vector3(-20,2,-59),new Vector3(35,5,18),3);
                     Add("旧街探索区",new Vector3(-14,2,-33),new Vector3(38,5,28),2);
                     Add("北侧信号接入区",new Vector3(-14,2,-7),new Vector3(38,5,22),2);break;
@@ -60,7 +67,7 @@ namespace MedusaHorror.UI
             foreach (var shop in Object.FindObjectsOfType<ShopPoint>())
                 Add(shop.shopName + "附近", shop.transform.position + Vector3.up, new Vector3(9, 5, 9), 5);
             foreach (var board in Object.FindObjectsOfType<TrainBoardPoint>())
-                Add("列车入口", board.transform.position + Vector3.up, new Vector3(8, 5, 8), 10);
+                Add(scene=="W4_NeonStreet"?"空轨站台 · 登车口":"列车入口", board.transform.position + Vector3.up, new Vector3(8, 5, 8), 10);
             foreach (var portal in Object.FindObjectsOfType<ExitPortal>())
                 Add(scene == "W5_AlienGate" ? "星门控制台" : "星门接入区", portal.transform.position + Vector3.up, new Vector3(8, 5, 8), 4);
         }
@@ -93,7 +100,7 @@ namespace MedusaHorror.UI
         }
         public string AreaName(Vector3 position)
         {
-            if(_scene=="W3_Subway"&&TrainRide.Instance!=null&&TrainRide.Instance.Riding)return TrainRide.Instance.RelayFault?"列车车厢 · 配电故障":"列车车厢 · 行驶中";
+            if((_scene=="W3_Subway"||_scene=="W4_NeonStreet")&&TrainRide.Instance!=null&&TrainRide.Instance.Riding)return TrainRide.Instance.RelayFault?"列车车厢 · 配电故障":"列车车厢 · 行驶中";
             if (_scene == "W1_Hospital") return position.x < 16 ? "医疗隔离区" : position.x < 46 ? "地下供电站" : "核心实验室";
             int priority = int.MinValue; string result = null;
             foreach (var area in _areas)
@@ -121,8 +128,16 @@ namespace MedusaHorror.UI
         public string FloorName(Vector3 position)
         {
             if (_scene == "W1_Hospital") return position.x < 80 ? "A 区" : position.x < 240 ? "B 区" : "C 区";
+            if(_scene=="W4_NeonStreet")
+            {
+                if(SkyportLift.Active)return SkyportLift.Active.upper?"下行中":"上行中";
+                if(OnPlatform(position))return "02 空轨层";
+                if(position.z<=-127 && position.z>=-163 && position.x>=-27 && position.x<=17)return "01 到达层";
+            }
             return _scene == "W3_Subway" ? "地下站台" : "地面";
         }
+        public static bool OnPlatform(Vector3 p) =>
+            p.y>=16 && p.x>=-28 && p.x<=36 && p.z>=-166 && p.z<=-140;
         public static string Heading(float yaw)
         {
             string[] directions = { "北", "东北", "东", "东南", "南", "西南", "西", "西北" };

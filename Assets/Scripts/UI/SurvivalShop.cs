@@ -10,7 +10,7 @@ namespace MedusaHorror.UI
         void Build()
         {
             input.Open();var canvas=W2ChoicePanel.Canvas(transform,"SupplyCanvas");var p=new GameObject("Panel",typeof(RectTransform),typeof(Image));p.transform.SetParent(canvas,false);var rt=p.GetComponent<RectTransform>();rt.sizeDelta=new Vector2(720,560);
-            W2ChoicePanel.Label(rt,UnityEngine.SceneManagement.SceneManager.GetActiveScene().name==CampaignRoute.Station?"站台补给站":"荒原补给站",new Vector2(0,210),new Vector2(620,50),32);
+            W2ChoicePanel.Label(rt,UnityEngine.SceneManagement.SceneManager.GetActiveScene().name switch {CampaignRoute.Station=>"站台补给站","W4_NeonStreet"=>"南港便利店",_=>"荒原补给站"},new Vector2(0,210),new Vector2(620,50),32);
             balance=W2ChoicePanel.Label(rt,"",new Vector2(0,150),new Vector2(620,40));
             W2ChoicePanel.Choice(rt,"口粮 · 饱食+40 · 25信用点",new Vector2(0,65),new Vector2(620,60),()=>Buy("supply_food","口粮",25));
             W2ChoicePanel.Choice(rt,"净水 · 饮水+50 · 20信用点",new Vector2(0,-15),new Vector2(620,60),()=>Buy("supply_water","净水",20));

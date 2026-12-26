@@ -128,8 +128,18 @@ namespace MedusaHorror.Core
             SetProgress(1f);
             yield return null;
 
+            // 场景卸载前释放常驻输入模块持有的悬停对象。
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            var pointer = events ? events.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>() : null;
+            bool resumePointer = pointer && pointer.isActiveAndEnabled;
+            if (resumePointer)
+            {
+                events.SetSelectedGameObject(null);
+                pointer.enabled = false;
+            }
             op.allowSceneActivation = true;
             while (!op.isDone) yield return null;
+            if (resumePointer && pointer) pointer.enabled = true;
 
             if (effect != null)
             {
@@ -144,6 +154,7 @@ namespace MedusaHorror.Core
         void Build(string tip, string sceneName)
         {
             var canvasGo = new GameObject("LoadingCanvas", typeof(RectTransform));
+
             canvasGo.transform.SetParent(transform, false);
             _canvas = canvasGo.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -152,7 +163,7 @@ namespace MedusaHorror.Core
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
-            canvasGo.AddComponent<GraphicRaycaster>();
+            // 加载界面不参与鼠标命中检测。
 
             var cg = canvasGo.AddComponent<CanvasGroup>();
             _group = cg;

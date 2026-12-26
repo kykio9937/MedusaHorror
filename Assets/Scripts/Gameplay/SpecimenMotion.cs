@@ -20,9 +20,12 @@ namespace MedusaHorror.Gameplay {
  }
  public void Strike(){if(!boss||boss.IsDead)return;Play("Attack");hold=Time.time+.9f;}
  void Play(string next){
- if(state==next&&actor.GetCurrentAnimatorStateInfo(0).normalizedTime<.98f)return;
+ if(state==next){
+     var current=actor.GetCurrentAnimatorStateInfo(0);
+     if(actor.IsInTransition(0)||current.loop||current.normalizedTime<.98f)return;
+ }
  state=next;actor.CrossFadeInFixedTime(next,.12f,0,0);
- Debug.Log("SPECIMEN "+next);
+
  }
  }
 }

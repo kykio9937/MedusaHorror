@@ -359,7 +359,7 @@ namespace MedusaHorror.Gameplay
                 var b = _floor.bounds;
                 houseCenter = new Vector3(b.center.x, b.max.y, b.center.z);
             }
-            var door = transform.Find("HouseDoor");
+            var door = transform.Find("HouseDoor") ?? transform.Find("公寓门轴/HouseDoor");
             var col = door != null ? door.GetComponent<Collider>() : null;
             _hasDoor = col != null;
             if (_hasDoor)

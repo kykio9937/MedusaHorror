@@ -25,6 +25,11 @@ namespace MedusaHorror.Gameplay
         public void Interact()
         {
             if (!Owned) { LootToast.Show("这是别人的家，先在门口买下它。"); return; }
+            if (!CheckpointSystem.Capture("公寓休息"))
+            {
+                LootToast.Show("当前无法在公寓保存检查点");
+                return;
+            }
             SaveSystem.Save();
             LootToast.Show("你在家中休息 · 进度已保存");
             var a = AudioDirector.Instance;

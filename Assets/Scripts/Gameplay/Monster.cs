@@ -346,6 +346,7 @@ namespace MedusaHorror.Gameplay
             }
             _nextAttack = Time.time + attackInterval;
             GetComponentInChildren<CreatureAnimation>()?.Attack();
+            GetComponentInChildren<NeonInfectedMotion>()?.Attack();
             var pz = player.GetComponentInParent<PlayerPetrify>();
             bool w1Petrify = SceneManager.GetActiveScene().name == CampaignRoute.Trial;
             if (pz != null && pz.dead) return;
@@ -439,6 +440,7 @@ namespace MedusaHorror.Gameplay
             foreach(var col in GetComponentsInChildren<Collider>()) col.enabled=false;
             var creature=GetComponentInChildren<CreatureAnimation>();
             if(creature) { creature.Die(); Destroy(gameObject,creature.DeathDuration+1f); }
+            else if(GetComponentInChildren<NeonInfectedMotion>() is NeonInfectedMotion infected) { infected.Die(); Destroy(gameObject,4); }
             else gameObject.AddComponent<FallenCreature>();
         }
 
