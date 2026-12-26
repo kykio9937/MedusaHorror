@@ -68,7 +68,7 @@ namespace MedusaHorror.EditorTools
             AssetDatabase.ImportAsset("Assets/Dark City 2/Assets/Source/Shaders/Windows.shader",ImportAssetOptions.ForceUpdate);
             var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                 scenes=EditorBuildSettings.scenes.Where(s=>s.enabled).Select(s=>s.path).ToArray(),
-                locationPathName=output+"/Build/MedusaHorror.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.CleanBuildCache });
+                locationPathName=output+"/Build/EmberFrontier.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.CleanBuildCache });
             var summary=result.summary;
             var warnings=result.steps.SelectMany(s=>s.messages).Where(m=>m.type==LogType.Warning||m.type==LogType.Error||m.type==LogType.Exception).Select(m=>m.type+": "+m.content);
             File.WriteAllText(output+"/build-result.txt","result="+summary.result+" errors="+summary.totalErrors+" warnings="+summary.totalWarnings+" time="+summary.totalTime+"\n"+string.Join("\n",warnings));
