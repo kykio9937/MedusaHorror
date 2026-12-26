@@ -8,9 +8,6 @@ public static class InterviewBuild
             scenes=EditorBuildSettings.scenes.Where(s=>s.enabled).Select(s=>s.path).ToArray(),
             target=BuildTarget.StandaloneWindows64,
             locationPathName="E:/UnityProjects/PlayerAnimationWork/Interview28/Build/EmberFrontier.exe",
-=======
-            locationPathName="E:/UnityProjects/PlayerAnimationWork/Interview27/Build/EmberFrontier.exe",
->>>>>>> 676240f (统一 Windows 演示包文件名为 EmberFrontier)
             options=BuildOptions.None
         }).summary;
         UnityEngine.Debug.Log("[INTERVIEW] "+result.result+" errors="+result.totalErrors+" warnings="+result.totalWarnings);
